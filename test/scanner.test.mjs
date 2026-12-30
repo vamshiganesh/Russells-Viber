@@ -1,7 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { scanCodeText, scanDirectory, renderScoreCardAscii, renderBadgeSvg } from '../src/core/scanner.mjs';
+import {
+  scanCodeText,
+  scanDirectory,
+  scanFiles,
+  renderScoreCardAscii,
+  renderBadgeSvg,
+  renderSarifReport,
+  formatRuleTitle,
+  verdictForScore,
+} from '../src/core/scanner.mjs';
 
 test('detects visual slop clichés (gradient, blur, neon glow, Inter)', () => {
   const sample = [
@@ -16,6 +25,37 @@ test('detects visual slop clichés (gradient, blur, neon glow, Inter)', () => {
   assert.ok(ids.has('SLOP-004'));
   assert.ok(ids.has('SLOP-003'));
   assert.ok(ids.has('SLOP-005'));
+});
+
+test('detects multiline CSS gradients, CSS-var purple gradients, and comment-only JSX click handlers', () => {
+  const css = [
+    '.hero {',
+    '  background: linear-gradient(',
+    '    90deg,',
+    '    #6366f1,',
+    '    #06b6d4',
+    '  );',
+    '}',
+  ].join('\n');
+  const cssFindings = scanCodeText(css, 'multi.css');
+  assert.ok(cssFindings.some((f) => f.ruleId === 'SLOP-001' && f.line === 2));
+
+  const varCss = ':root { --brand: #8b5cf6; }\n.banner { background: linear-gradient(90deg, var(--brand), #111); }';
+  const varFindings = scanCodeText(varCss, 'vars.css');
+  assert.ok(varFindings.some((f) => f.ruleId === 'SLOP-001' && f.line === 2));
+
+  const safeCss = '.ok { background: linear-gradient(90deg, #faf9f5, #141413); color: purple; }';
+  assert.equal(scanCodeText(safeCss, 'safe.css').filter((f) => f.ruleId === 'SLOP-001').length, 0);
+
+  const jsx = [
+    'export function Btn() {',
+    '  return <button onClick={() => {',
+    '    /* noop */',
+    '  }}>Go</button>;',
+    '}',
+  ].join('\n');
+  const jsxFindings = scanCodeText(jsx, 'Btn.jsx');
+  assert.ok(jsxFindings.some((f) => f.ruleId === 'CLICK-001' && f.line === 2));
 });
 
 test('detects placeholder copy and dead clicks', () => {
@@ -34,28 +74,66 @@ test('detects placeholder copy and dead clicks', () => {
   assert.ok(ids.has('CLICK-003'));
 });
 
-test('detects synthetic secrets and masks output safely', () => {
+test('detects synthetic secrets including Bearer tokens and masks output safely', () => {
   const fakeKey = 'sk-' + 'proj-TEST1234567890abcdefghij';
   const findings = scanCodeText(`const key = "${fakeKey}";`, 'config.js');
   const sec = findings.find((f) => f.ruleId === 'SEC-001');
   assert.ok(sec, 'Expected SEC-001 match');
   assert.ok(!sec.excerpt.includes(fakeKey), 'Secret must never be echoed raw');
+
+  const fakeBearer = 'eyJhbGciOiJIUzI1NiJ9_fake_token_12345';
+  const bearerFindings = scanCodeText(`const h = { Authorization: "Bearer ${fakeBearer}" };`, 'api.js');
+  const bSec = bearerFindings.find((f) => f.ruleId === 'SEC-006');
+  assert.ok(bSec, 'Expected SEC-006 match');
+  assert.ok(!bSec.excerpt.includes(fakeBearer), 'Bearer token must be masked');
 });
 
-test('respects viber-ignore directive', () => {
+test('respects viber-ignore, viber-ignore-file, and ignoreRules', () => {
   const findings = scanCodeText('<p>Lorem ipsum</p> <!-- viber-ignore -->', 'doc.html');
   assert.equal(findings.length, 0);
+
+  const fileIgnored = scanCodeText('/* viber-ignore-file */\nconst x = eval("1");', 'fixture.js');
+  assert.equal(fileIgnored.length, 0);
+
+  const ruleIgnored = scanCodeText('const x = eval("1");', 'safe.js', { ignoreRules: ['GOBLIN-001'] });
+  assert.equal(ruleIgnored.length, 0);
 });
 
-test('detects Slop-Slayer security and test-cheating rules', () => {
+test('detects Slop-Slayer security, evasion patterns, and test-cheating rules', () => {
   const jsIds = new Set(
-    scanCodeText('const x = eval("1+1");\nconst h = { dangerouslySetInnerHTML: {} };', 'app.jsx').map((f) => f.ruleId),
+    scanCodeText(
+      [
+        'const x = eval("1+1");',
+        'const e = window["eval"];',
+        'const h = { dangerouslySetInnerHTML: {} };',
+        'el.innerHTML = user;',
+        'el["inner" + "HTML"] = user;',
+        'exec(`ls ${user}`);',
+        'const q = `SELECT * FROM users WHERE id = ${id}`;',
+      ].join('\n'),
+      'app.jsx',
+    ).map((f) => f.ruleId),
   );
   assert.ok(jsIds.has('GOBLIN-001'));
   assert.ok(jsIds.has('GOBLIN-002'));
+  assert.ok(jsIds.has('GOBLIN-004'));
+  assert.ok(jsIds.has('GOBLIN-006'));
+  assert.ok(jsIds.has('AMNESIA-002'));
 
-  const pyIds = new Set(scanCodeText('data = pickle.loads(raw)', 'loader.py').map((f) => f.ruleId));
+  const pyIds = new Set(
+    scanCodeText(
+      [
+        'data = pickle.loads(raw)',
+        'subprocess.run(cmd, shell=True)',
+        'doc = yaml.load(raw)',
+        'q = f"DELETE FROM items WHERE id = {item_id}"',
+      ].join('\n'),
+      'loader.py',
+    ).map((f) => f.ruleId),
+  );
   assert.ok(pyIds.has('GOBLIN-003'));
+  assert.ok(pyIds.has('GOBLIN-005'));
+  assert.ok(pyIds.has('AMNESIA-002'));
 
   const sqlIds = new Set(scanCodeText('CREATE POLICY open_all ON items USING (true);', 'schema.sql').map((f) => f.ruleId));
   assert.ok(sqlIds.has('AMNESIA-001'));
@@ -77,6 +155,54 @@ test('detects Reverse-Turing AI-tell fingerprints', () => {
   assert.ok(ids.has('TURING-002'));
   assert.ok(ids.has('TURING-003'));
   assert.ok(ids.has('TURING-004'));
+});
+
+test('supports calm mode formatting without codename prefixes', () => {
+  assert.equal(formatRuleTitle('[Paranoid-Goblin] Unsafe DOM HTML sink', true), 'Unsafe DOM HTML sink');
+  assert.equal(verdictForScore(40, { calm: true }), 'CRITICAL — FIX REQUIRED');
+  assert.equal(verdictForScore(98, { calm: true }), 'PASS — CLEAN');
+});
+
+test('detects second-order AI slop (Beige-Mono-Rehab rules SLOP-007..010 and COPY-004)', () => {
+  const html = [
+    '<style>',
+    '  --sans: "Space Grotesk", sans-serif;',
+    '  --mono: "JetBrains Mono", monospace;',
+    '  .a { font: 12px var(--mono); }',
+    '  .b { font: 12px var(--mono); }',
+    '  .c { font: 12px var(--mono); }',
+    '  .d { font: 12px var(--mono); }',
+    '  .e { font: 12px var(--mono); }',
+    '  .f { font: 12px var(--mono); }',
+    '  .g { font: 12px var(--mono); }',
+    '</style>',
+    '<p class="eyebrow">OPEN-SOURCE · ZERO DEPS · MIT</p>',
+    '<p>Zero purple gradients. Zero SaaS templates.</p>',
+    '<span class="tag">01 · ONE</span>',
+    '<span class="tag">02 · TWO</span>',
+    '<span class="tag">03 · THREE</span>',
+  ].join('\n');
+
+  const ids = new Set(scanCodeText(html, 'beige.html').map((f) => f.ruleId));
+  assert.ok(ids.has('SLOP-007'));
+  assert.ok(ids.has('SLOP-008'));
+  assert.ok(ids.has('SLOP-009'));
+  assert.ok(ids.has('SLOP-010'));
+  assert.ok(ids.has('COPY-004'));
+});
+
+test('renders valid SARIF 2.1.0 report and supports scanFiles subset', () => {
+  const ignoredAtRoot = scanFiles(['examples/slop-to-craft/slop-sample/index.html'], process.cwd(), { mode: 'staged' });
+  assert.equal(ignoredAtRoot.scannedFiles, 0, 'root .viberignore must apply to scanFiles');
+
+  const report = scanFiles(['index.html'], path.resolve('examples/slop-to-craft/slop-sample'), { mode: 'staged' });
+  assert.equal(report.scannedFiles, 1);
+  assert.ok(report.findings.length > 0);
+  const sarif = renderSarifReport(report);
+  assert.equal(sarif.version, '2.1.0');
+  assert.equal(sarif.runs[0].tool.driver.name, 'Russells-Viber');
+  assert.equal(sarif.runs[0].results.length, report.findings.length);
+  assert.ok(sarif.runs[0].tool.driver.rules.length > 0);
 });
 
 test('dogfooded slop-sample scores poorly while craft-sample passes >= 95', () => {

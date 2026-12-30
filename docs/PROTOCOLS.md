@@ -1,6 +1,6 @@
-# Unified Protocol Codex (57 Protocols)
+# Unified Protocol Codex (58 Protocols)
 
-Generated directly from `src/protocols/registry.mjs` — **23 Velocity** + **16 Anti-Slop** + **9 Slop-Slayer** + **5 Beyond-Human-Dev** + **4 Final-Boss**.
+Generated directly from `src/protocols/registry.mjs` — **23 Velocity** + **17 Anti-Slop** + **9 Slop-Slayer** + **5 Beyond-Human-Dev** + **4 Final-Boss**.
 
 ## 01 · Kickoff & Architecture
 
@@ -75,6 +75,11 @@ Generated directly from `src/protocols/registry.mjs` — **23 Velocity** + **16 
 **When:** Choosing copy, palettes, sound effects, or animations rapidly.
 
 > Generate 4 distinct variants for [sound effect / UI treatment / micro-copy / animation]—ranging from subtle to punchy—and present them side-by-side with labels (V1–V4). Once I pick a primary and secondary variant, wire them in with clean variation.
+
+### Second-Order AI Slop Audit (`second-order-slop` · // `Beige-Mono-Rehab`)
+**When:** Catching "anti-slop slop" — when agents trade purple gradients for beige monospace wireframe soup.
+
+> Audit this UI for second-order AI tells, not just purple gradients: (1) strip repetitive 01 · / 02 · / STEP 01 eyebrow numbering; (2) cut chained middle-dot uppercase labels (A · B · C); (3) restrict monospace strictly to code, commands, IDs, and tabular numbers—never buttons, headings, or body prose; (4) replace Space Grotesk / JetBrains Mono / Inter defaults with intentional voice; (5) eliminate nested box-in-box cards with equal-height empty voids—use whitespace, single hairlines, or distinct spatial layouts; (6) delete verbose captions that explain obvious controls or congratulate the design.
 
 ## 03 · Parallel Execution & Swarm
 

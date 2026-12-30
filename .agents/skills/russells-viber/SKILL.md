@@ -37,5 +37,5 @@ description: Anti-Slop Control Plane & high-velocity vibe coding protocol. Use w
 - `viber prompt ten-style-matrix` — 10-Style Vertical Slice Matrix
 - `viber prompt permanent-style-lock` — Permanent Style Lock
 - `viber prompt ui-subtraction` — 30% UI Subtraction Pass
-- Full library (57 protocols): run `viber prompt list`
+- Full library (58 protocols): run `viber prompt list`
 

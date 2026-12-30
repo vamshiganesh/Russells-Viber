@@ -9,44 +9,92 @@ export function renderTuningPanelSnippet() {
 
   const state = {
     density: 1,
-    radius: 2,
+    radius: 8,
     borderWidth: 1,
-    motionMs: 160,
+    motionMs: 140,
     showGrid: false,
-    accent: '#D9481E',
+    accent: '#C2410C',
   };
 
   const style = document.createElement('style');
   style.textContent = \`
-    .rv-tune { position: fixed; right: 16px; bottom: 16px; z-index: 99999; width: 280px;
-      background: #141413; color: #FAF9F5; border: 1px solid #3A3834; padding: 14px;
-      font: 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .rv-tune {
+      position: fixed; right: 20px; bottom: 20px; z-index: 99999; width: 264px;
+      background: #171717; color: #F4F4F5; border: 1px solid #2E2E2E;
+      border-radius: 10px; padding: 16px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
+      font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
     .rv-tune[hidden] { display: none; }
-    .rv-tune h4 { margin: 0 0 10px; font-size: 11px; letter-spacing: 0.08em; display: flex; justify-content: space-between; }
-    .rv-tune label { display: block; margin: 8px 0; color: #C7C2B8; }
-    .rv-tune label span { float: right; color: #FAF9F5; }
-    .rv-tune input[type="range"] { width: 100%; accent-color: #D9481E; margin-top: 4px; }
-    .rv-tune button { background: #D9481E; color: #FAF9F5; border: 0; padding: 7px 10px;
-      width: 100%; margin-top: 10px; cursor: pointer; font: inherit; font-weight: 700; }
-    .rv-tune .rv-close { background: none; color: #C7C2B8; width: auto; margin: 0; padding: 0; }
-    body.rv-grid-overlay::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 99990;
-      background-image: linear-gradient(to right, rgba(217,72,30,0.08) 1px, transparent 1px);
-      background-size: 80px 100%; }
+    .rv-tune h4 {
+      margin: 0 0 12px; font-size: 13px; font-weight: 600;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .rv-tune .rv-kbd {
+      font: 11px/1 ui-monospace, "SF Mono", Menlo, monospace;
+      color: #A1A1AA; border: 1px solid #3F3F46; border-radius: 4px;
+      padding: 2px 5px; margin-left: 6px;
+    }
+    .rv-tune label { display: block; margin: 10px 0; color: #A1A1AA; font-size: 12px; }
+    .rv-tune label span {
+      float: right; color: #F4F4F5;
+      font: 12px ui-monospace, "SF Mono", Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .rv-tune input[type="range"] { width: 100%; accent-color: #C2410C; margin-top: 6px; }
+    .rv-tune .rv-check { display: flex; align-items: center; gap: 8px; margin: 12px 0; color: #D4D4D8; }
+    .rv-tune .rv-copy {
+      background: #F4F4F5; color: #171717; border: 0; border-radius: 6px;
+      padding: 8px 12px; width: 100%; margin-top: 4px; cursor: pointer;
+      font: 500 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .rv-tune .rv-copy:hover { opacity: 0.9; }
+    .rv-tune .rv-close {
+      background: none; border: 0; color: #A1A1AA; width: auto; padding: 2px 4px;
+      cursor: pointer; font-size: 14px; line-height: 1;
+    }
+    .rv-tune .rv-close:hover { color: #F4F4F5; }
+    body.rv-grid-overlay::after {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 99990;
+      background-image: linear-gradient(to right, rgba(194,65,12,0.07) 1px, transparent 1px);
+      background-size: 80px 100%;
+    }
   \`;
   document.head.appendChild(style);
 
   const panel = document.createElement('aside');
   panel.className = 'rv-tune';
   panel.hidden = true;
-  panel.innerHTML = \`
-    <h4><span>■ DEV TUNING [~]</span><button type="button" class="rv-close" data-rv="close">✕</button></h4>
-    <label>Density <span id="rv-v-density">1.00</span><input type="range" min="0.8" max="1.25" step="0.05" value="1" data-rv="density"></label>
-    <label>Radius <span id="rv-v-radius">2px</span><input type="range" min="0" max="12" step="1" value="2" data-rv="radius"></label>
-    <label>Border <span id="rv-v-border">1px</span><input type="range" min="1" max="3" step="1" value="1" data-rv="borderWidth"></label>
-    <label>Motion <span id="rv-v-motion">160ms</span><input type="range" min="0" max="400" step="20" value="160" data-rv="motionMs"></label>
-    <label><input type="checkbox" data-rv="showGrid"> Show 80px column grid</label>
-    <button type="button" data-rv="copy">Copy Settings as JSON</button>
-  \`;
+  const mk = (tag, attrs = {}, text) => {
+    const n = document.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') n.className = v;
+      else if (k === 'dataRv') n.dataset.rv = v;
+      else n.setAttribute(k, String(v));
+    });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const h4 = mk('h4');
+  const titleWrap = mk('span');
+  titleWrap.append(document.createTextNode('Tuning'), mk('span', { class: 'rv-kbd' }, '~'));
+  h4.append(titleWrap, mk('button', { type: 'button', class: 'rv-close', dataRv: 'close', 'aria-label': 'Close' }, '✕'));
+  panel.appendChild(h4);
+
+  const mkSlider = (labelText, id, key, min, max, step, val, initTxt) => {
+    const lbl = mk('label', {}, labelText);
+    lbl.append(mk('span', { id }, initTxt), mk('input', { type: 'range', min, max, step, value: val, dataRv: key }));
+    return lbl;
+  };
+  panel.append(
+    mkSlider('Density', 'rv-v-density', 'density', '0.8', '1.25', '0.05', '1', '1.00'),
+    mkSlider('Radius', 'rv-v-radius', 'radius', '0', '14', '1', '8', '8px'),
+    mkSlider('Border', 'rv-v-border', 'borderWidth', '1', '3', '1', '1', '1px'),
+    mkSlider('Motion', 'rv-v-motion', 'motionMs', '0', '400', '20', '140', '140ms'),
+  );
+  const gridLbl = mk('label', { class: 'rv-check' });
+  gridLbl.append(mk('input', { type: 'checkbox', dataRv: 'showGrid' }), document.createTextNode('Column grid'));
+  panel.append(gridLbl, mk('button', { type: 'button', class: 'rv-copy', dataRv: 'copy' }, 'Copy JSON'));
   document.body.appendChild(panel);
 
   const apply = () => {
@@ -75,8 +123,8 @@ export function renderTuningPanelSnippet() {
     if (action === 'copy') {
       const json = JSON.stringify(state, null, 2);
       navigator.clipboard?.writeText(json);
-      e.target.textContent = 'Copied JSON ✓';
-      setTimeout(() => { e.target.textContent = 'Copy Settings as JSON'; }, 1200);
+      e.target.textContent = 'Copied';
+      setTimeout(() => { e.target.textContent = 'Copy JSON'; }, 1200);
     }
   });
 

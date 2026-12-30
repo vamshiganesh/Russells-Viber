@@ -81,9 +81,10 @@ const DEFAULT_IGNORE_DIRS = new Set([
   '__pycache__',
   '.venv',
   'venv',
+  '.viber',
 ]);
 
-export function walkFiles(rootDir, { exts = null, ignoreDirs = DEFAULT_IGNORE_DIRS, maxFiles = 2000 } = {}) {
+export function walkFiles(rootDir, { exts = null, ignoreDirs = DEFAULT_IGNORE_DIRS, extraIgnore = [], maxFiles = 2000 } = {}) {
   const results = [];
   const resolvedRoot = path.resolve(rootDir);
 
@@ -91,7 +92,7 @@ export function walkFiles(rootDir, { exts = null, ignoreDirs = DEFAULT_IGNORE_DI
   const stat = fs.statSync(resolvedRoot);
   if (stat.isFile()) return [resolvedRoot];
 
-  const ignorePatterns = loadViberIgnore(resolvedRoot);
+  const ignorePatterns = [...loadViberIgnore(resolvedRoot), ...compileIgnorePatterns(extraIgnore)];
 
   function visit(dir) {
     if (results.length >= maxFiles) return;
@@ -124,20 +125,33 @@ export function walkFiles(rootDir, { exts = null, ignoreDirs = DEFAULT_IGNORE_DI
   return results;
 }
 
+export function compileIgnorePatterns(patterns = []) {
+  return patterns
+    .map((l) => String(l).trim())
+    .filter((l) => l && !l.startsWith('#'))
+    .map((pattern) => {
+      const clean = pattern.replace(/\/+$/, '');
+      const regexStr = clean
+        .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '.*');
+      const rx = new RegExp(`^${regexStr}(?:/|$)`);
+      return (rel, name) => rx.test(rel) || rx.test(name);
+    });
+}
+
+export function loadIgnoreMatchers(rootDir, extraIgnore = []) {
+  return [...loadViberIgnore(rootDir), ...compileIgnorePatterns(extraIgnore)];
+}
+
+export function isIgnoredPath(relPosix, matchers = [], ignoreDirs = DEFAULT_IGNORE_DIRS) {
+  const parts = relPosix.split('/');
+  const baseName = parts[parts.length - 1];
+  if (parts.slice(0, -1).some((dir) => ignoreDirs.has(dir))) return true;
+  return matchers.some((fn) => fn(relPosix, baseName) || parts.some((p) => fn(p, p)));
+}
+
 function loadViberIgnore(rootDir) {
   const ignoreFile = path.join(rootDir, '.viberignore');
   if (!exists(ignoreFile)) return [];
-  const lines = readTextSafe(ignoreFile)
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith('#'));
-
-  return lines.map((pattern) => {
-    const clean = pattern.replace(/\/+$/, '');
-    const regexStr = clean
-      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*/g, '.*');
-    const rx = new RegExp(`^${regexStr}(?:/|$)`);
-    return (rel, name) => rx.test(rel) || rx.test(name);
-  });
+  return compileIgnorePatterns(readTextSafe(ignoreFile).split(/\r?\n/));
 }

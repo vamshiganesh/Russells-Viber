@@ -117,7 +117,7 @@ viber precook rollback <precook-tag>
 ## 3. Three Realistic Failure Drills
 1. **External API timeout / shape change:** Check timeout & fallback handling (${report.untimedFetches} untimed fetch file(s) flagged). Confirm HTTP 429/502 degrades cleanly.
 2. **Partial write / corrupted state:** Inspect latest commit diff (\`git log -n 5 --oneline\`), restore from latest \`precook\` tag if state invariants broke.
-3. **Silent failure / empty screen:** Eliminate silent \`catch {}\` blocks (${report.silentCatches} flagged). Check logs with correlation IDs and reproduce with minimal payload.
+3. **Silent failure / empty screen:** Eliminate empty catch blocks (${report.silentCatches} flagged). Check logs with correlation IDs and reproduce with minimal payload.
 
 ## 4. Current Operational Baseline
 - 2AM Survive-In-60s Score: **${report.score}/100**

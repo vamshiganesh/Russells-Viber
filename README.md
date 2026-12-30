@@ -5,7 +5,7 @@
 <p align="center">
   <img src="assets/anti-slop-badge.svg" alt="Anti-Slop Score 100/100 Grade A+">
   <img src="https://img.shields.io/badge/deps-0_runtime-141413?style=flat-square" alt="Zero Dependencies">
-  <img src="https://img.shields.io/badge/protocols-57_unified-D9481E?style=flat-square" alt="57 Unified Protocols">
+  <img src="https://img.shields.io/badge/protocols-58_unified-D9481E?style=flat-square" alt="58 Unified Protocols">
   <img src="https://img.shields.io/badge/license-MIT-575550?style=flat-square" alt="MIT License">
 </p>
 
@@ -14,7 +14,7 @@
 </h3>
 
 <p align="center">
-  <strong>Zero-dependency CLI · Static Anti-Slop, Slop-Slayer &amp; Reverse-Turing Scanner · 6 Agent Adapters · 57 Protocols · Chameleon-UI Playground</strong>
+  <strong>Zero-dependency CLI · Static Anti-Slop, Slop-Slayer &amp; Reverse-Turing Scanner · 6 Agent Adapters · 58 Protocols · Chameleon-UI Playground</strong>
 </p>
 
 ---
@@ -100,8 +100,8 @@ Short commands you type every day. Unhinged codenames you quote in PRs.
 | Command | What It Actually Does |
 | :--- | :--- |
 | `viber init` | Bootstraps anchors + compiles rules for all 6 AI agents |
-| `viber scan [dir]` | Anti-Slop + **Slop-Slayer** + **Reverse-Turing** AI-tell audit (`--strict`, `--card`, `--badge`, `--json`, `--md`) |
-| `viber deps [--online]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
+| `viber scan [dir]` | Static heuristic Anti-Slop + **Slop-Slayer** + **Reverse-Turing** audit (`--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--calm`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
+| `viber deps [--online] [--calm]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
 | `viber ghost [dir]` | **Ghost-User Swarm** — 5-persona static UX/a11y heat-map + Playwright synthetic focus-group packet |
 | `viber drill [dir]` | **2AM-Future-You Outage Drill** — 60s debuggability score + optional `--runbook` generator |
 | `viber cut [dir]` | **Anti-Feature Guillotine** — counts interactive controls & nav clutter; pitches a 50% surface cut |
@@ -109,11 +109,11 @@ Short commands you type every day. Unhinged codenames you quote in PRs.
 | `viber notepad [on\|off\|add]` | Hard read-only brainstorm lock + timestamped capture in `.viber/notepad.md` |
 | `viber handoff` | Emits a tight `<400`-word `HANDOFF.md` baton from live Git log, invariants & todos |
 | `viber council [dir]` | Generates a **zero-chat-history** 3-Persona Adversarial Council QA packet |
-| `viber prompt [id\|search]` | Instant lookup across all **57 unified protocols** across 9 phases |
+| `viber prompt [id\|search]` | Instant lookup across all **58 unified protocols** across 9 phases |
 | `viber showroom` | Drops self-contained `showroom.html` + zero-dep `~` Dev Tuning Panel (`tuning-panel.js`) |
 | `viber styles` | Drops interactive **10-Style Vertical Slice Matrix** with live `tokens.json` export |
-| `viber hook [install\|remove]` | Real Git `pre-commit` gate blocking secret leaks & slop regressions |
-| `viber doctor` | Checks Node version, Git, anchors, locks, and precook tags |
+| `viber hook [install [--force]\|remove\|status]` | Staged, stateless Git `pre-commit` gate (refuses to overwrite custom hooks without `--force` backup) |
+| `viber doctor` | Checks Node version, Git, anchors, hook, `.viberrc.json`, `.viberignore`, and precook tags |
 
 ### Share Your Repo’s Score
 
@@ -144,17 +144,17 @@ Paste the ASCII card on X/Reddit/Discord or embed the generated SVG badge right 
 Zero dependencies, zero build step. Open [`site/index.html`](site/index.html) directly in any browser (or serve it on GitHub Pages):
 - **Live Anti-Slop Analyzer** — paste HTML/CSS/JS/TSX and watch defects & scores update instantly, plus 1-click **"Copy Share Card"**
 - **10-Style Vertical Slice Switcher** — click any curated non-slop design archetype (Braun/Swiss, Field Synth, Japanese Rail, Architectural Monograph, Broadsheet, Tactical OLED, Phosphor Lab, Bauhaus, Clinical Lab, Warm Vellum), apply it live to the page, and export `tokens.json`
-- **Searchable 39-Protocol Library** — instant search (`/` or `Cmd/Ctrl+K`), filter by phase/origin, 1-click copy
+- **Searchable 58-Protocol Library** — instant search (`/` or `Cmd/Ctrl+K`), filter by phase/origin, 1-click copy
 - **Real `~` Dev Tuning Panel** — press `~` to dial density, radius, border weight, motion timing, and an 80px grid overlay live
 
 ---
 
-## The 57 Unified Protocols (Short IDs, Unhinged Codenames)
+## The 58 Unified Protocols (Short IDs, Unhinged Codenames)
 
 Generated directly from the single source of truth ([`src/protocols/registry.mjs`](src/protocols/registry.mjs)) into [`docs/PROTOCOLS.md`](docs/PROTOCOLS.md):
 
 - **01 · Kickoff & Architecture (6)** — `Air-Traffic-Control`, `Operation Ugly-Box-First`, `Goldfish-Brain-Cure`, `Yap-To-Blueprint-Shredder`, `Vibe-Compass-Calibration`, `Time-Machine-Autopsy`
-- **02 · Anti-Slop Taste & Design (8)** — `Purple-Gradient-Restraining-Order`, `Steal-From-Dieter-Rams`, `Hex-Code-Prison`, `Style-Speed-Dating`, `Put-A-Ring-On-The-CSS`, `The-30%-Noise-Guillotine`, `Crispy-Click-Juice`, `Four-Way-Taste-Off`
+- **02 · Anti-Slop Taste & Design (9)** — `Purple-Gradient-Restraining-Order`, `Steal-From-Dieter-Rams`, `Hex-Code-Prison`, `Style-Speed-Dating`, `Put-A-Ring-On-The-CSS`, `The-30%-Noise-Guillotine`, `Crispy-Click-Juice`, `Four-Way-Taste-Off`, `Beige-Mono-Rehab` (*Second-Order AI Slop*)
 - **03 · Parallel Execution & Swarm (6)** — `Zerg-Rush-With-Borders`, `Stop-Polishing-The-Doorknob`, `The-IKEA-Component-Mall`, `Hands-Off-The-Keyboard`, `God-Mode-Slider-Box`, `Dont-Delete-My-Good-Stuff`
 - **04 · Engineering Depth & State (7)** — `No-Cardboard-Buttons`, `Ban-John-Doe-Forever`, `Stone-Tablet-Laws`, `Scalpel-Not-Dynamite`, `Anti-Wall-Of-Diff` (*Bite-Sized-Nugget*), `Boss-Fight-Warp-Pipe`, `Quit-Polishing-The-Login`
 - **05 · Gauntlet QA & Council (9)** — `Zero-Mercy-Blind-Gauntlet`, `Three-Haters-In-A-Room`, `Drop-The-Glazing-Audit`, `Six-State-Torture-Chamber`, `No-Lying-To-Mom` (*Polygraph-Test*), `Prove-It-Or-Shut-Up`, `Use-Your-Eyeballs-Pass`, `Were-Getting-Mogged-Diff`, `Groundhog-Day-Detector`
@@ -172,7 +172,7 @@ Generated directly from the single source of truth ([`src/protocols/registry.mjs
 ## Repository Hygiene & Testing
 
 ```bash
-npm test                                                       # 12/12 tests pass (CLI, deps, ghost, drill, cut, scanner, compiler, site)
+npm test                                                       # Full test suite (CLI, parity, deps, ghost, drill, cut, scanner, compiler, site)
 node ./bin/viber.mjs scan ./site --strict --min 95             # 100/100 (Grade A+)
 node ./bin/viber.mjs scan ./examples/slop-to-craft/craft-sample --strict --min 95
 ```

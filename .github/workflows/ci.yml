@@ -18,7 +18,9 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - name: Run test suite
         run: npm test
+      - name: Dogfood Anti-Slop audit on repo root
+        run: node ./bin/viber.mjs scan . --strict --min 95 --no-state
       - name: Dogfood Anti-Slop audit on site/
-        run: node ./bin/viber.mjs scan ./site --strict --min 95
+        run: node ./bin/viber.mjs scan ./site --strict --min 95 --no-state
       - name: Dogfood Anti-Slop audit on craft-sample
-        run: node ./bin/viber.mjs scan ./examples/slop-to-craft/craft-sample --strict --min 95
+        run: node ./bin/viber.mjs scan ./examples/slop-to-craft/craft-sample --strict --min 95 --no-state

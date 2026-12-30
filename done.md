@@ -11,3 +11,14 @@
 - [x] Built dogfooded examples (`slop-sample`: 39/100 F → `craft-sample`: 100/100 A+)
 - [x] Crafted custom SVG README visuals, generated `docs/PROTOCOLS.md`, `docs/ARCHITECTURE.md`, `docs/CONTRIBUTING.md`, GitHub CI
 - [x] Passed all 10 automated tests (`npm test`)
+
+## v1.1 Production Hardening
+- [x] Expanded protocol registry to 54 unified protocols (12 CLI commands) and synced `goal.md`, `INVARIANTS.md`, `README.md`, and `site/index.html`
+- [x] Single-source `site/data.js` generated via `scripts/sync-site.mjs` (`npm run sync:site`) with deep-equality parity test (`test/parity.test.mjs`)
+- [x] Added `--staged`, `--diff[=ref]`, `--no-state`, `--sarif`, `--quiet`, `--calm`, `--ignore-rule`, `.viberrc.json`, and inline fix hints
+- [x] Upgraded scanner with multiline CSS/JSX rules, CSS custom-property gradient tracking, aliased `eval`/bracketed DOM sinks, `SEC-006`, `GOBLIN-004/005/006`, `AMNESIA-002`, and second-order AI design rules (`SLOP-007`..`SLOP-010`, `COPY-004`)
+- [x] Redesigned `showroom.html`, `style-matrix.html`, `tuning-panel.js`, and `site/` to eliminate beige monospace wireframe slop, `01 ·` numbering, orphan grids, and verbose self-narrating copy
+- [x] Eliminated all 9 `innerHTML` sinks in `site/app.js`, `style-matrix-html.mjs`, and `tuning-panel.mjs`
+- [x] Hardened `viber hook install` (refuses overwriting foreign hooks without `--force` backup), ignored `.viber/` during scans & `precook`, and fixed dereferenced `precook list` commit SHAs
+- [x] Added `.viberignore` so the repository root passes its own strict audit at `100/100 (Grade A+)` in CI
+- [x] Merged PR #1 & PR #2 into Final-Boss `main` — unified 58 protocols, 15 CLI commands, `site/data.js` parity, `--calm`/`--sarif`/`--staged`/`--diff`, `SLOP-007..010` + `COPY-004`, `TURING-001..004`, `ghost`/`drill`/`cut`, and `Beige-Mono-Rehab` UI polish

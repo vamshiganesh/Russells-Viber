@@ -39,6 +39,14 @@ export const TEMPLATE_DESIGN_RULES = `# design_rules.md — Anti-Cliché Blackli
 ## Banned Copy
 - NO "Supercharge", "Elevate", "Unlock", "Seamless", "Next-Gen"
 - NO "Lorem ipsum", "John Doe", "Acme Corp"
+- NO verbose captions lecturing users on obvious controls or praising the UI
+
+## Banned Second-Order AI Tells ("Anti-Slop Slop")
+- NO \`01 ·\` / \`02 ·\` / \`STEP 01\` sequential eyebrow numbering on every section or card
+- NO chained middle-dot uppercase labels (\`A · B · C\`)
+- NO monospace on buttons, section headings, or body prose — reserve it for code, IDs, and tabular numbers
+- NO \`Inter\`, \`Space Grotesk\`, or \`JetBrains Mono\` defaults without an explicit typographic reason
+- NO box-in-box equal-height card soup with awkward dead vertical voids
 `;
 
 export const TEMPLATE_TODO = `# todo.md — Active Backlog
@@ -60,25 +68,27 @@ Add mistakes caught during reviews so they never repeat across sessions.
 - [ ] Never ship empty click handlers or \`href="#"\` stubs.
 - [ ] Never rewrite unrelated working files during a targeted bug fix.
 - [ ] Never claim a build works without executing and inspecting it.
+- [ ] Never trade purple gradients for beige monospace wireframe soup (\`01 ·\`, mono buttons, box-in-box cards).
 `;
 
 export const TEMPLATE_TOKENS = {
-  archetype: 'braun-swiss-industrial',
+  archetype: 'editorial-instrument',
   color: {
-    canvas: '#F4F2EC',
-    surface: '#FAF9F5',
-    recessed: '#EAE6DD',
-    ink: '#141413',
-    inkMuted: '#575550',
-    border: '#D1CCC1',
-    accent: '#D9481E',
-    success: '#1B6B40',
-    danger: '#B42318',
+    canvas: '#FAFAF8',
+    surface: '#FFFFFF',
+    recessed: '#F2F1EC',
+    ink: '#18181B',
+    inkMuted: '#52525B',
+    border: '#E4E2DC',
+    accent: '#C2410C',
+    success: '#166534',
+    danger: '#B91C1C',
   },
   typography: {
-    sans: '"Space Grotesk", "Helvetica Neue", system-ui, sans-serif',
-    mono: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace',
+    sans: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
+    serif: '"Iowan Old Style", "Palatino Linotype", Georgia, serif',
+    mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
   },
-  radius: { none: '0px', sm: '2px', md: '4px' },
+  radius: { none: '0px', sm: '4px', md: '8px' },
   motion: { fast: '90ms', base: '160ms' },
 };

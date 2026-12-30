@@ -1,6 +1,6 @@
 {
   "name": "russells-viber",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The Anti-Slop Control Plane & Universal Agent Protocol for High-Velocity Vibe Coding. Zero dependencies. Works with Claude Code, Codex, Cursor, Gemini CLI, Copilot, Windsurf & Antigravity.",
   "type": "module",
   "bin": {
@@ -26,6 +26,7 @@
     "scan:slop": "node ./bin/viber.mjs scan ./examples/slop-to-craft/slop-sample",
     "scan:craft": "node ./bin/viber.mjs scan ./examples/slop-to-craft/craft-sample --strict",
     "doctor": "node ./bin/viber.mjs doctor",
+    "sync:site": "node ./scripts/sync-site.mjs",
     "site": "node -e \"console.log('Open site/index.html directly or run: npx serve site')\""
   },
   "keywords": [

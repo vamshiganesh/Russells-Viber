@@ -2,7 +2,7 @@
 
 `Russells-Viber` is structured as a zero-dependency Node.js (>=20) ESM CLI with three clean boundaries:
 
-1. **Canonical Protocol Registry (`src/protocols/registry.mjs`)** — Single source of truth for all 57 protocols across 9 phases (`kickoff`, `taste`, `swarm`, `engineering`, `gauntlet`, `safety`, `security`, `superhuman`, `final-boss`), pairing short CLI IDs with memorable codenames.
+1. **Canonical Protocol Registry (`src/protocols/registry.mjs`)** — Single source of truth for all 58 protocols across 9 phases (`kickoff`, `taste`, `swarm`, `engineering`, `gauntlet`, `safety`, `security`, `superhuman`, `final-boss`), pairing short CLI IDs with memorable codenames.
 2. **Deterministic Core Engine (`src/core/`)** — Static Anti-Slop Scanner (`scanner.mjs`), safe atomic file utilities (`fs-utils.mjs`), Git checkpoint/rollback helpers (`git.mjs`), workspace lock state (`config.mjs`), and industrial ANSI formatter (`ui.mjs`).
 3. **Distribution Surfaces**
    - `src/protocols/compiler.mjs` — Compiles the canonical rules into native configs for Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI / Antigravity, and Windsurf.

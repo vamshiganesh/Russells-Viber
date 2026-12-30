@@ -3,7 +3,7 @@
 > **Run inside a fresh headless browser / Playwright agent with zero codebase knowledge.**
 
 ## Static Telemetry Pre-Check
-- Target: `C:/Temp/Projects/VibeCode/site` (3 UI files)
+- Target: `C:/Temp/Projects/VibeCode/site` (4 UI files)
 - Aggregate UX Score: **100/100**
 
 | Persona | Static Score |

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { walkFiles, toPosix, exists } from './fs-utils.mjs';
+import { walkFiles, toPosix, exists, loadIgnoreMatchers, isIgnoredPath } from './fs-utils.mjs';
 import { maskSecret } from './ui.mjs';
 
 const CODE_EXTS = new Set([
@@ -14,7 +14,7 @@ const UI_EXTS = new Set(['.html', '.htm', '.css', '.scss', '.sass', '.less', '.j
 const HEX_RX = /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g;
 
 // Build sensitive patterns without embedding literal fake tokens that look like real secrets.
-const SECRET_RULES = [
+export const SECRET_RULES = [
   {
     id: 'SEC-001',
     title: '[Pants-On-Before-Prod] Hardcoded OpenAI-style API key',
@@ -50,9 +50,16 @@ const SECRET_RULES = [
     severity: 'critical',
     penalty: 12,
   },
+  {
+    id: 'SEC-006',
+    title: '[Pants-On-Before-Prod] Hardcoded Bearer authorization token',
+    rx: /\bBearer\s+(?!\$\{|<)[A-Za-z0-9_\-.=]{16,}\b/,
+    severity: 'critical',
+    penalty: 15,
+  },
 ];
 
-const TEXT_RULES = [
+export const TEXT_RULES = [
   {
     id: 'SLOP-001',
     category: 'taste',
@@ -104,6 +111,26 @@ const TEXT_RULES = [
     rx: /font-family\s*:\s*['"]?Inter['"]?/i,
   },
   {
+    id: 'SLOP-007',
+    category: 'taste',
+    severity: 'low',
+    penalty: 3,
+    title: '[Beige-Mono-Rehab] Overused AI font cliché (Space Grotesk / JetBrains Mono / Syne)',
+    hint: 'Reach for domain-native system, editorial serif, or humanist grotesk stacks instead of default AI font pairs.',
+    exts: UI_EXTS,
+    rx: /--(?:sans|mono|font(?:-[a-z]+)?)\s*:[^;\n]*(?:Space\s+Grotesk|Plus\s+Jakarta\s+Sans|Syne|JetBrains\s+Mono)|font-family\s*:[^;\n]*(?:Space\s+Grotesk|Plus\s+Jakarta\s+Sans|Syne|JetBrains\s+Mono)/i,
+  },
+  {
+    id: 'SLOP-009',
+    category: 'taste',
+    severity: 'low',
+    penalty: 3,
+    title: '[Beige-Mono-Rehab] Middle-dot eyebrow stuffing (A · B · C)',
+    hint: 'Say one clear thing per label instead of chaining uppercase fragments with middle dots.',
+    exts: new Set(['.html', '.htm', '.jsx', '.tsx', '.vue', '.svelte', '.astro']),
+    rx: /(?:eyebrow|card-bar|card-head|meta|label)[^>]*>[^<]*·[^<]*·[^<]*</i,
+  },
+  {
     id: 'COPY-001',
     category: 'copy',
     severity: 'high',
@@ -134,6 +161,16 @@ const TEXT_RULES = [
     rx: /\b(?:supercharge\s+your|elevate\s+your|unlock\s+the\s+power|seamless(?:ly)?\s+(?:workflow|experience|integration)|next-gen(?:eration)?\s+platform|revolutionize\s+the\s+way)\b/i,
   },
   {
+    id: 'COPY-004',
+    category: 'copy',
+    severity: 'low',
+    penalty: 3,
+    title: '[Beige-Mono-Rehab] Verbose self-narrating UI meta-copy',
+    hint: 'Cut instructional captions explaining obvious UI or boasting about what the UI avoids.',
+    exts: new Set(['.html', '.htm', '.jsx', '.tsx', '.vue', '.svelte', '.astro']),
+    rx: /\b(?:Zero purple gradients|Zero SaaS templates|Escape the statistical mean|in one screen\.?\s*Press)\b/i,
+  },
+  {
     id: 'CLICK-001',
     category: 'clicks',
     severity: 'high',
@@ -141,7 +178,7 @@ const TEXT_RULES = [
     title: 'Empty click handler (Potemkin button)',
     hint: 'Zero-Dead-Click Contract: wire a real state change or remove the button.',
     exts: UI_EXTS,
-    rx: /onClick\s*=\s*\{\s*\(\s*\)\s*=>\s*\{\s*\}\s*\}|onclick\s*=\s*["']\s*["']/i,
+    rx: /onClick\s*=\s*\{\s*\(\s*\)\s*=>\s*\{\s*(?:\/\*[\s\S]*?\*\/\s*|\/\/[^\n]*\s*)*\}\s*\}|onclick\s*=\s*["']\s*["']/i,
   },
   {
     id: 'CLICK-002',
@@ -188,10 +225,10 @@ const TEXT_RULES = [
     category: 'secrets',
     severity: 'high',
     penalty: 10,
-    title: '[Paranoid-Goblin] Dynamic code execution (eval / new Function)',
-    hint: 'Ban eval() and new Function(); parse structured data with JSON.parse or safe evaluators.',
+    title: '[Paranoid-Goblin] Dynamic code execution (eval / new Function / alias)',
+    hint: 'Ban eval(), new Function(), and indirect eval aliases; use JSON.parse or safe evaluators.',
     exts: new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx']),
-    rx: /\b(?:eval\s*\(|new\s+Function\s*\()/,
+    rx: /\b(?:eval\s*\(|new\s+Function\s*\()|=\s*(?:window|globalThis|self)\s*\[\s*['"](?:eval|Function)['"]\s*\]|=\s*eval\b|\(\s*0\s*,\s*eval\s*\)/,
   },
   {
     id: 'GOBLIN-002',
@@ -214,6 +251,36 @@ const TEXT_RULES = [
     rx: /\bpickle\.loads?\s*\(/,
   },
   {
+    id: 'GOBLIN-004',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 8,
+    title: '[Paranoid-Goblin] Unsafe DOM HTML sink (innerHTML / outerHTML / document.write)',
+    hint: 'Prefer textContent or DOM construction APIs; sanitize strictly if HTML is required.',
+    exts: new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte']),
+    rx: /\.(?:innerHTML|outerHTML)\s*=(?!=)|\[\s*['"](?:innerHTML|outerHTML|inner['"]\s*\+\s*['"]HTML)['"]\s*\]\s*=(?!=)|\bdocument\.write(?:ln)?\s*\(/,
+  },
+  {
+    id: 'GOBLIN-005',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 10,
+    title: '[Paranoid-Goblin] Unsafe Python shell / YAML execution',
+    hint: 'Use subprocess argument lists without shell=True, avoid os.system, and use yaml.safe_load.',
+    exts: new Set(['.py']),
+    rx: /\bshell\s*=\s*True\b|\bos\.system\s*\(|\byaml\.load\s*\((?![^)]*SafeLoader)/,
+  },
+  {
+    id: 'GOBLIN-006',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 10,
+    title: '[Paranoid-Goblin] Interpolated Node command execution (exec / execSync)',
+    hint: 'Use execFile/spawn with an explicit argument array instead of shell string interpolation.',
+    exts: new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx']),
+    rx: /\bexec(?:Sync)?\s*\(\s*(?:`[^`]*\$\{|['"][^'"]*['"]\s*\+)/,
+  },
+  {
     id: 'AMNESIA-001',
     category: 'secrets',
     severity: 'high',
@@ -222,6 +289,16 @@ const TEXT_RULES = [
     hint: 'Default-deny Row-Level Security and bind explicit owner_id = auth.uid() checks.',
     exts: new Set(['.sql']),
     rx: /USING\s*\(\s*true\s*\)/i,
+  },
+  {
+    id: 'AMNESIA-002',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 10,
+    title: '[Bouncer-With-Amnesia] Interpolated SQL query string',
+    hint: 'Use parameterized placeholders ($1, ?) instead of interpolating variables into SQL.',
+    exts: new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.py']),
+    rx: /(?:`[^`]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*\$\{|f['"][^'"]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^'"]*\{)/i,
   },
   {
     id: 'POLY-001',
@@ -284,6 +361,11 @@ export const CATEGORY_MAX = {
   protocol: 10,
 };
 
+export function formatRuleTitle(title, calm = false) {
+  if (!calm) return title;
+  return String(title || '').replace(/^\[[^\]]+\]\s*/, '');
+}
+
 export function gradeForScore(score) {
   if (score >= 95) return 'A+';
   if (score >= 90) return 'A';
@@ -294,7 +376,14 @@ export function gradeForScore(score) {
   return 'F';
 }
 
-export function verdictForScore(score) {
+export function verdictForScore(score, { calm = false } = {}) {
+  if (calm) {
+    if (score >= 95) return 'PASS — CLEAN';
+    if (score >= 85) return 'PASS — MINOR ITEMS';
+    if (score >= 70) return 'REVIEW SUGGESTED';
+    if (score >= 50) return 'ACTION REQUIRED';
+    return 'CRITICAL — FIX REQUIRED';
+  }
   if (score >= 95) return 'CERTIFIED ANTI-SLOP';
   if (score >= 85) return 'SHIPPABLE CRAFT';
   if (score >= 70) return 'NEEDS SUBTRACTION PASS';
@@ -302,18 +391,60 @@ export function verdictForScore(score) {
   return 'POTEMKIN ALERT — REBUILD';
 }
 
-export function scanCodeText(text, filename = 'snippet.html') {
+export const MULTILINE_RULES = [
+  {
+    id: 'SLOP-001',
+    category: 'taste',
+    severity: 'high',
+    penalty: 10,
+    title: 'Purple/indigo/cyan gradient cliché',
+    hint: 'Replace statistical-mean gradients with matte surface shifts and crisp 1px hairlines.',
+    exts: UI_EXTS,
+    rx: /(?:linear|radial|conic)-gradient\([^)]{0,240}(?:#(?:6366f1|8b5cf6|a855f7|7c3aed|9333ea|6d28d9|4f46e5|06b6d4|22d3ee|ec4899|d946ef)|\b(?:indigo|violet|purple|fuchsia|cyan)\b)[^)]{0,120}\)/gi,
+  },
+  {
+    id: 'CLICK-001',
+    category: 'clicks',
+    severity: 'high',
+    penalty: 8,
+    title: 'Empty click handler (Potemkin button)',
+    hint: 'Zero-Dead-Click Contract: wire a real state change or remove the button.',
+    exts: UI_EXTS,
+    rx: /onClick\s*=\s*\{\s*\(\s*\)\s*=>\s*\{\s*(?:\/\*[\s\S]*?\*\/\s*|\/\/[^\n]*\s*)*\}\s*\}/gi,
+  },
+];
+
+function lineNumberAt(text, index) {
+  let line = 1;
+  for (let i = 0; i < index; i += 1) {
+    if (text.charCodeAt(i) === 10) line += 1;
+  }
+  return line;
+}
+
+export function scanCodeText(text, filename = 'snippet.html', { ignoreRules = [] } = {}) {
   const ext = path.extname(filename).toLowerCase() || '.html';
-  const lines = String(text).split(/\r?\n/);
+  const raw = String(text);
+  const lines = raw.split(/\r?\n/);
+  const ignored = new Set(ignoreRules.map((r) => String(r).toUpperCase()));
+
+  if (lines.slice(0, 5).some((l) => l.includes('viber-ignore-file'))) {
+    return [];
+  }
+
   const findings = [];
+  const seenKey = new Set();
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     if (line.includes('viber-ignore')) continue;
 
     for (const rule of TEXT_RULES) {
+      if (ignored.has(rule.id)) continue;
       if (rule.exts && !rule.exts.has(ext)) continue;
       if (rule.rx.test(line)) {
+        const key = `${rule.id}::${i + 1}`;
+        seenKey.add(key);
         findings.push({
           ruleId: rule.id,
           category: rule.category,
@@ -329,6 +460,7 @@ export function scanCodeText(text, filename = 'snippet.html') {
     }
 
     for (const rule of SECRET_RULES) {
+      if (ignored.has(rule.id)) continue;
       const m = line.match(rule.rx);
       if (m) {
         findings.push({
@@ -346,12 +478,123 @@ export function scanCodeText(text, filename = 'snippet.html') {
     }
   }
 
+  // Multiline structural pass for formatting that evades line-by-line checks
+  for (const rule of MULTILINE_RULES) {
+    if (ignored.has(rule.id)) continue;
+    if (rule.exts && !rule.exts.has(ext)) continue;
+    rule.rx.lastIndex = 0;
+    let m;
+    while ((m = rule.rx.exec(raw)) !== null) {
+      if (!m[0].includes('\n')) continue;
+      const lineNum = lineNumberAt(raw, m.index);
+      if (lines[lineNum - 1]?.includes('viber-ignore')) continue;
+      const key = `${rule.id}::${lineNum}`;
+      if (seenKey.has(key)) continue;
+      seenKey.add(key);
+      findings.push({
+        ruleId: rule.id,
+        category: rule.category,
+        severity: rule.severity,
+        penalty: rule.penalty,
+        title: rule.title,
+        hint: rule.hint,
+        file: filename,
+        line: lineNum,
+        excerpt: m[0].replace(/\s+/g, ' ').trim().slice(0, 100),
+      });
+    }
+  }
+
+  // CSS custom property resolution pass (flags gradients referencing banned --var colors)
+  if (!ignored.has('SLOP-001') && UI_EXTS.has(ext)) {
+    const BANNED_COLOR_RX = /#(?:6366f1|8b5cf6|a855f7|7c3aed|9333ea|6d28d9|4f46e5|06b6d4|22d3ee|ec4899|d946ef)\b|\b(?:indigo|violet|purple|fuchsia|cyan)\b/i;
+    const bannedVars = new Set();
+    const varDeclRx = /(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}\n]+)/g;
+    let vm;
+    while ((vm = varDeclRx.exec(raw)) !== null) {
+      if (BANNED_COLOR_RX.test(vm[2])) bannedVars.add(vm[1]);
+    }
+    if (bannedVars.size > 0) {
+      const gradRx = /(?:linear|radial|conic)-gradient\(([^)]{0,360})\)/gi;
+      let gm;
+      while ((gm = gradRx.exec(raw)) !== null) {
+        const usedVars = [...gm[1].matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)].map((x) => x[1]);
+        const hitVar = usedVars.find((v) => bannedVars.has(v));
+        if (!hitVar) continue;
+        const lineNum = lineNumberAt(raw, gm.index);
+        if (lines[lineNum - 1]?.includes('viber-ignore')) continue;
+        const key = `SLOP-001::${lineNum}`;
+        if (seenKey.has(key)) continue;
+        seenKey.add(key);
+        findings.push({
+          ruleId: 'SLOP-001',
+          category: 'taste',
+          severity: 'high',
+          penalty: 10,
+          title: `Purple/indigo/cyan gradient cliché (via var(${hitVar}))`,
+          hint: 'Replace statistical-mean gradients with matte surface shifts and crisp 1px hairlines.',
+          file: filename,
+          line: lineNum,
+          excerpt: gm[0].replace(/\s+/g, ' ').trim().slice(0, 100),
+        });
+      }
+    }
+  }
+
+  // Second-order AI slop file-level heuristics (sequential eyebrow numbering & monospace overuse)
+  if (!ignored.has('SLOP-008') && new Set(['.html', '.htm', '.jsx', '.tsx', '.vue', '.svelte', '.astro']).has(ext)) {
+    const seqHits = [];
+    for (let i = 0; i < lines.length; i += 1) {
+      if (lines[i].includes('viber-ignore')) continue;
+      if (/>\s*(?:0[1-9]|1[0-9])\s*·\s*[A-Za-z]|>\s*STEP\s+0[1-9]\b/i.test(lines[i])) {
+        seqHits.push(i + 1);
+      }
+    }
+    if (seqHits.length >= 3) {
+      findings.push({
+        ruleId: 'SLOP-008',
+        category: 'taste',
+        severity: 'low',
+        penalty: 3,
+        title: `[Beige-Mono-Rehab] Repetitive sequential eyebrow numbering (${seqHits.length}×)`,
+        hint: 'Drop decorative 01 · / STEP 01 prefixes unless sequence order genuinely matters.',
+        file: filename,
+        line: seqHits[0],
+        excerpt: `${seqHits.length} numbered labels (lines ${seqHits.slice(0, 4).join(', ')})`,
+      });
+    }
+  }
+
+  if (!ignored.has('SLOP-010') && new Set(['.css', '.scss', '.html', '.htm']).has(ext)) {
+    let monoLines = 0;
+    let firstLine = 1;
+    for (let i = 0; i < lines.length; i += 1) {
+      if (lines[i].includes('viber-ignore')) continue;
+      if (/font(?:-family)?\s*:[^;\n]*(?:var\(--mono\)|ui-monospace|JetBrains\s+Mono|SFMono)/i.test(lines[i])) {
+        if (monoLines === 0) firstLine = i + 1;
+        monoLines += 1;
+      }
+    }
+    if (monoLines >= 7) {
+      findings.push({
+        ruleId: 'SLOP-010',
+        category: 'taste',
+        severity: 'low',
+        penalty: 3,
+        title: `[Beige-Mono-Rehab] Monospace overuse (${monoLines} declarations)`,
+        hint: 'Restrict monospace to code, commands, IDs, and tabular numbers — keep buttons, headings, and prose in sans or serif.',
+        file: filename,
+        line: firstLine,
+        excerpt: `${monoLines} monospace declarations collapse typographic hierarchy`,
+      });
+    }
+  }
+
   return findings;
 }
 
-export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 950 } = {}) {
-  const absTarget = path.resolve(targetDir);
-  const files = walkFiles(absTarget, { exts: CODE_EXTS });
+function finalizeReport({ absTarget, files, checkProtocol, maxFileLines, ignoreRules, mode }) {
+  const ignored = new Set((ignoreRules || []).map((r) => String(r).toUpperCase()));
   const findings = [];
   const uniqueHexes = new Set();
   let scannedFiles = 0;
@@ -364,6 +607,9 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
     // Avoid self-flagging scanner rule definitions when scanning the CLI repo itself
     if (rel === 'src/core/scanner.mjs') continue;
 
+    // Skip huge minified bundles
+    if (rel.endsWith('.min.js') || rel.endsWith('.min.css')) continue;
+
     let content;
     try {
       content = fs.readFileSync(filePath, 'utf8');
@@ -371,20 +617,22 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
       continue;
     }
 
-    // Skip huge minified bundles
-    if (rel.endsWith('.min.js') || rel.endsWith('.min.css')) continue;
-
     scannedFiles += 1;
     const lines = content.split(/\r?\n/);
     totalLines += lines.length;
 
-    // Skip markdown documentation for UI slop rules; still check secrets
+    if (lines.slice(0, 5).some((l) => l.includes('viber-ignore-file'))) {
+      continue;
+    }
+
+    // Skip markdown/json documentation for UI slop rules; still check secrets
     const isDoc = ext === '.md' || ext === '.json';
     if (isDoc) {
       for (let i = 0; i < lines.length; i += 1) {
         const line = lines[i];
         if (line.includes('viber-ignore')) continue;
         for (const rule of SECRET_RULES) {
+          if (ignored.has(rule.id)) continue;
           const m = line.match(rule.rx);
           if (m) {
             findings.push({
@@ -404,7 +652,7 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
       continue;
     }
 
-    const fileFindings = scanCodeText(content, rel);
+    const fileFindings = scanCodeText(content, rel, { ignoreRules });
     findings.push(...fileFindings);
 
     if (ext === '.css' || ext === '.scss' || ext === '.html') {
@@ -412,7 +660,7 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
       for (const h of hexMatches) uniqueHexes.add(h.toLowerCase());
     }
 
-    if (lines.length > maxFileLines) {
+    if (!ignored.has('CHAINSAW-001') && lines.length > maxFileLines) {
       findings.push({
         ruleId: 'CHAINSAW-001',
         category: 'hygiene',
@@ -428,7 +676,7 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
   }
 
   // Flag raw hex sprawl when tokens.json discipline is missing
-  if (uniqueHexes.size > 28) {
+  if (!ignored.has('SLOP-006') && uniqueHexes.size > 28) {
     findings.push({
       ruleId: 'SLOP-006',
       category: 'taste',
@@ -442,13 +690,15 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
     });
   }
 
-  // Protocol readiness (auto-skip strict penalty when scanning an isolated subfolder like site/)
+  // Protocol readiness (auto-skip strict penalty when scanning an isolated subfolder, staged, or diff subset)
   const hasRootMarkers =
     exists(path.join(absTarget, 'package.json')) ||
     exists(path.join(absTarget, '.git')) ||
     exists(path.join(absTarget, 'goal.md'));
 
-  const shouldCheckProtocol = checkProtocol === null ? hasRootMarkers : checkProtocol;
+  const shouldCheckProtocol =
+    checkProtocol !== null ? checkProtocol : mode === 'dir' ? hasRootMarkers : false;
+
   const protocolChecks = {
     goal: exists(path.join(absTarget, 'goal.md')),
     invariants: exists(path.join(absTarget, 'INVARIANTS.md')),
@@ -501,6 +751,7 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
 
   return {
     target: toPosix(absTarget),
+    mode,
     scannedFiles,
     totalLines,
     uniqueHexes: uniqueHexes.size,
@@ -514,6 +765,28 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
     findings,
     timestamp: new Date().toISOString(),
   };
+}
+
+export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 950, ignoreRules = [], ignorePaths = [] } = {}) {
+  const absTarget = path.resolve(targetDir);
+  const files = walkFiles(absTarget, { exts: CODE_EXTS, extraIgnore: ignorePaths });
+  return finalizeReport({ absTarget, files, checkProtocol, maxFileLines, ignoreRules, mode: 'dir' });
+}
+
+export function scanFiles(fileList, rootDir, { checkProtocol = false, maxFileLines = 950, ignoreRules = [], ignorePaths = [], mode = 'files' } = {}) {
+  const absTarget = path.resolve(rootDir);
+  const matchers = loadIgnoreMatchers(absTarget, ignorePaths);
+  const files = fileList
+    .map((f) => path.resolve(absTarget, f))
+    .filter((abs) => {
+      const ext = path.extname(abs).toLowerCase();
+      if (!CODE_EXTS.has(ext)) return false;
+      if (!exists(abs)) return false;
+      const rel = toPosix(path.relative(absTarget, abs));
+      if (isIgnoredPath(rel, matchers)) return false;
+      return true;
+    });
+  return finalizeReport({ absTarget, files, checkProtocol, maxFileLines, ignoreRules, mode });
 }
 
 export function renderScoreCardAscii(report) {
@@ -570,10 +843,57 @@ export function renderMarkdownReport(report) {
     lines.push('', '### Findings', '');
     for (const f of report.findings.slice(0, 20)) {
       lines.push(`- **${f.ruleId}** (\`${f.severity}\`) — ${f.title} · \`${f.file}:${f.line}\``);
+      if (f.hint) lines.push(`  - *Fix:* ${f.hint}`);
     }
     if (report.findings.length > 20) {
       lines.push(`- ...and ${report.findings.length - 20} more findings.`);
     }
   }
   return `${lines.join('\n')}\n`;
+}
+
+export function renderSarifReport(report) {
+  const ruleMap = new Map();
+  const levelFor = (sev) => (sev === 'critical' || sev === 'high' ? 'error' : sev === 'medium' ? 'warning' : 'note');
+
+  for (const f of report.findings) {
+    if (!ruleMap.has(f.ruleId)) {
+      ruleMap.set(f.ruleId, {
+        id: f.ruleId,
+        shortDescription: { text: f.title },
+        help: { text: f.hint || f.title },
+        defaultConfiguration: { level: levelFor(f.severity) },
+      });
+    }
+  }
+
+  return {
+    $schema: 'https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json',
+    version: '2.1.0',
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: 'Russells-Viber',
+            informationUri: 'https://github.com/vamshiganesh/Russells-Viber',
+            version: '1.1.0',
+            rules: [...ruleMap.values()],
+          },
+        },
+        results: report.findings.map((f) => ({
+          ruleId: f.ruleId,
+          level: levelFor(f.severity),
+          message: { text: `${f.title}${f.hint ? ` — ${f.hint}` : ''}` },
+          locations: [
+            {
+              physicalLocation: {
+                artifactLocation: { uri: f.file === '(aggregate)' ? '.' : f.file },
+                region: { startLine: Math.max(1, f.line || 1) },
+              },
+            },
+          ],
+        })),
+      },
+    ],
+  };
 }

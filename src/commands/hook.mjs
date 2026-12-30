@@ -8,15 +8,21 @@ const HOOK_MARKER = '# russells-viber-pre-commit';
 
 const HOOK_SCRIPT = `#!/bin/sh
 ${HOOK_MARKER}
-# Blocks commits containing leaked secrets or critical Anti-Slop violations.
+# Blocks commits containing leaked secrets or new Anti-Slop violations in staged files.
+# Uses --no-state so committing never dirties .viber/state.json.
 if command -v node >/dev/null 2>&1; then
   if [ -f "./bin/viber.mjs" ]; then
-    node ./bin/viber.mjs scan . --strict --min 65 || exit 1
+    node ./bin/viber.mjs scan --staged --no-state --strict --min 65 || exit 1
   elif command -v viber >/dev/null 2>&1; then
-    viber scan . --strict --min 65 || exit 1
+    viber scan --staged --no-state --strict --min 65 || exit 1
   fi
 fi
 `;
+
+export function isHookInstalled(rootDir) {
+  const hookPath = path.join(rootDir, '.git', 'hooks', 'pre-commit');
+  return exists(hookPath) && fs.readFileSync(hookPath, 'utf8').includes(HOOK_MARKER);
+}
 
 export function runHook(args = {}) {
   const rootDir = findProjectRoot(args.cwd || process.cwd());
@@ -29,6 +35,20 @@ export function runHook(args = {}) {
   }
 
   if (action === 'install') {
+    if (exists(hookPath)) {
+      const existing = fs.readFileSync(hookPath, 'utf8');
+      if (!existing.includes(HOOK_MARKER)) {
+        if (!args.force) {
+          console.error(`${c.err('REFUSED')} Existing pre-commit hook is not managed by Russells-Viber.`);
+          console.error(`          Inspect ${hookPath} or re-run with ${c.accent('--force')} (creates a .viber-backup copy).`);
+          return 1;
+        }
+        const backupPath = `${hookPath}.viber-backup`;
+        writeFileSafe(backupPath, existing, { force: true });
+        console.log(`  ${c.warn('BACKUP')} Saved previous hook → ${backupPath}`);
+      }
+    }
+
     writeFileSafe(hookPath, HOOK_SCRIPT, { force: true });
     try {
       fs.chmodSync(hookPath, 0o755);
@@ -37,7 +57,7 @@ export function runHook(args = {}) {
     }
     console.log(header('Git Pre-Commit Hook Installed'));
     console.log(`  ${c.ok('HOOK')} ${hookPath}`);
-    console.log(`  ${c.muted('GATE')} Blocks commits with critical secrets or score < 65.\n`);
+    console.log(`  ${c.muted('GATE')} Scans staged files (--staged --no-state); blocks critical secrets or score < 65.\n`);
     return 0;
   }
 
@@ -56,7 +76,7 @@ export function runHook(args = {}) {
     return 0;
   }
 
-  const installed = exists(hookPath) && fs.readFileSync(hookPath, 'utf8').includes(HOOK_MARKER);
+  const installed = isHookInstalled(rootDir);
   console.log(header('Git Hook Status'));
   console.log(`  Pre-commit gate: ${installed ? c.ok('INSTALLED') : c.muted('NOT INSTALLED')}\n`);
   return 0;

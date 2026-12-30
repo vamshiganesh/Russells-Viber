@@ -8,3 +8,8 @@ coverage/
 tmp/
 dist/
 .viber/backups/
+.viber/notepad.md
+.viber/council-packet.md
+.viber/showroom.html
+.viber/style-matrix.html
+.viber/tuning-panel.js

@@ -16,9 +16,9 @@ A 1970s Dieter Rams Braun instrument manual crossed with a Teenage Engineering f
 - **Hate 2:** Potemkin village demos — dead buttons, "John Doe", polite sycophantic praise.
 
 ## Locked Scope (v1.0)
-1. Zero-dependency Node.js (>=20) CLI (`viber` / `russells-viber`) with 11 working commands.
-2. Deterministic static Anti-Slop Scanner (`0–100` score, letter grade, ASCII share card, SVG badge).
-3. Canonical 38-protocol registry combining high-velocity execution + Anti-Slop Manifesto rigor.
+1. Zero-dependency Node.js (>=20) CLI (`viber` / `russells-viber`) with 15 working commands.
+2. Deterministic static Anti-Slop Scanner (`0–100` score, letter grade, ASCII share card, SVG badge, SARIF 2.1.0, `--staged` & `--diff`).
+3. Canonical 58-protocol registry combining high-velocity execution, Anti-Slop rigor (including second-order AI design tells), Slop-Slayer security, Beyond-Human-Dev workflows, and Final-Boss ship gates.
 4. Universal compiler outputting native configs for Claude Code, Codex, Cursor, Copilot, Gemini CLI, Windsurf, and Antigravity.
 5. Drop-in self-contained HTML tools: Showroom, 10-Style Vertical Slice Matrix, and `~` Dev Tuning Panel.
 6. Live zero-slop interactive web playground (`site/`) that passes our own strict scanner (`>= 95/100`).
