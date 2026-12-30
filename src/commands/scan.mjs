@@ -71,11 +71,11 @@ export function runScan(args = {}) {
     });
   }
 
-  if (calm) {
+  if (calm || securityOnly) {
     report = {
       ...report,
-      verdict: verdictForScore(report.score, { calm: true }),
-      findings: report.findings.map((f) => ({ ...f, title: formatRuleTitle(f.title, true) })),
+      verdict: verdictForScore(report.score, { calm, securityOnly }),
+      findings: calm ? report.findings.map((f) => ({ ...f, title: formatRuleTitle(f.title, true) })) : report.findings,
     };
   }
 

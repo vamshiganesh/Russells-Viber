@@ -1,6 +1,3 @@
-# Intentional before/after slop fixtures & rule-prose definitions
+# Intentional before/after slop fixtures & automated test suite
 examples/slop-to-craft/slop-sample
 test
-src/protocols/registry.mjs
-src/protocols/compiler.mjs
-src/templates/files.mjs

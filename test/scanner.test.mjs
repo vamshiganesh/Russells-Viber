@@ -205,6 +205,22 @@ test('renders valid SARIF 2.1.0 report and supports scanFiles subset', () => {
   assert.ok(sarif.runs[0].tool.driver.rules.length > 0);
 });
 
+test('does not false-positive on comments, prose hints, or negated policy guidelines', () => {
+  const prose = [
+    '// Avoid eval(userInput) and dangerouslySetInnerHTML in templates',
+    "hint: 'Ban eval() and use JSON.parse instead.'",
+    "prompt: 'Never use placeholder names (\"John Doe\", \"Acme Corp\").'",
+    '- NO "Lorem ipsum", "John Doe", "Acme Corp"',
+  ].join('\n');
+  assert.equal(scanCodeText(prose, 'rules.js').length, 0);
+
+  // Real violations must still fire
+  assert.ok(scanCodeText('const out = eval(input);', 'app.js').some((f) => f.ruleId === 'GOBLIN-001'));
+  assert.ok(scanCodeText('<p>Lorem ipsum dolor sit amet</p>', 'page.html').some((f) => f.ruleId === 'COPY-001'));
+  assert.equal(verdictForScore(63, { securityOnly: true }), 'SECURITY BLOCKERS DETECTED');
+  assert.equal(verdictForScore(98, { securityOnly: true }), 'PASS — SECURITY CLEAN');
+});
+
 test('separates securityScore from craftScore and supports --security-only', () => {
   const craftOnlyDir = path.resolve('examples/slop-to-craft/slop-sample');
   const full = scanDirectory(craftOnlyDir);

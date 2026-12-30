@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { walkFiles, toPosix, exists, loadIgnoreMatchers, isIgnoredPath } from './fs-utils.mjs';
+import { walkFiles, toPosix, exists, findProjectRoot, loadIgnoreMatchers, isIgnoredPath } from './fs-utils.mjs';
 import { maskSecret } from './ui.mjs';
 import { SECRET_RULES, SECURITY_TEXT_RULES } from '../rules/security.mjs';
 import { SLOP_TEXT_RULES, MULTILINE_RULES, UI_EXTS } from '../rules/slop.mjs';
@@ -48,7 +48,14 @@ export function gradeForScore(score) {
   return 'F';
 }
 
-export function verdictForScore(score, { calm = false } = {}) {
+export function verdictForScore(score, { calm = false, securityOnly = false } = {}) {
+  if (securityOnly) {
+    if (score >= 95) return 'PASS — SECURITY CLEAN';
+    if (score >= 85) return 'MINOR SECURITY ITEMS';
+    if (score >= 70) return 'SECURITY REVIEW NEEDED';
+    if (score >= 50) return 'SECURITY BLOCKERS DETECTED';
+    return 'CRITICAL SECURITY ISSUES';
+  }
   if (calm) {
     if (score >= 95) return 'PASS — CLEAN';
     if (score >= 85) return 'PASS — MINOR ITEMS';
@@ -61,6 +68,30 @@ export function verdictForScore(score, { calm = false } = {}) {
   if (score >= 70) return 'NEEDS SUBTRACTION PASS';
   if (score >= 50) return 'SLOP DRIFT DETECTED';
   return 'POTEMKIN ALERT — REBUILD';
+}
+
+const CODE_EXEC_RULES = new Set([
+  'GOBLIN-001', 'GOBLIN-002', 'GOBLIN-003', 'GOBLIN-004', 'GOBLIN-005', 'GOBLIN-006',
+  'AMNESIA-001', 'AMNESIA-002', 'POLY-001', 'HYG-001', 'HYG-002',
+]);
+const PROSE_COPY_RULES = new Set(['COPY-001', 'COPY-002', 'COPY-003', 'TURING-001', 'TURING-002', 'TURING-003']);
+const PROSE_FIELD_RX = /^\s*(?:prompt|hint|when|title|description|summary)\s*:\s*['"`]/;
+const NEGATED_COPY_RX = /\b(?:no|never|ban|banned|avoid|forbid|forbidden|without|replace|eliminate|strip|hunt|detect|check|flag|catch|for\s+['"]?ai\s+tells)\b/i;
+
+function isCommentLine(trimmed, ext) {
+  if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('* ')) return true;
+  if (ext === '.py' && trimmed.startsWith('#')) return true;
+  if (ext === '.sql' && trimmed.startsWith('--')) return true;
+  return false;
+}
+
+function isRuleDefinitionLine(trimmed, ruleId) {
+  if (CODE_EXEC_RULES.has(ruleId) && PROSE_FIELD_RX.test(trimmed)) return true;
+  if (PROSE_COPY_RULES.has(ruleId) && (PROSE_FIELD_RX.test(trimmed) || NEGATED_COPY_RX.test(trimmed))) {
+    // Only skip when the line is clearly forbidding/describing the cliché or inside a rule prompt/template string.
+    if (NEGATED_COPY_RX.test(trimmed) || /^\s*[-*]\s*(?:NO|Never|Ban|Avoid)\b/i.test(trimmed)) return true;
+  }
+  return false;
 }
 
 function lineNumberAt(text, index) {
@@ -91,12 +122,16 @@ export function scanCodeText(text, filename = 'snippet.html', { ignoreRules = []
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     if (line.includes('viber-ignore')) continue;
+    const trimmed = line.trim();
+    const commentLine = isCommentLine(trimmed, ext);
 
     for (const rule of TEXT_RULES) {
       if (ignored.has(rule.id)) continue;
       if (securityOnly && rule.tier !== 'security') continue;
       if (rule.exts && !rule.exts.has(ext)) continue;
+      if (commentLine && CODE_EXEC_RULES.has(rule.id)) continue;
       if (rule.rx.test(line)) {
+        if (isRuleDefinitionLine(trimmed, rule.id)) continue;
         seenKey.add(`${rule.id}::${i + 1}`);
         findings.push({
           ruleId: rule.id,
@@ -108,7 +143,7 @@ export function scanCodeText(text, filename = 'snippet.html', { ignoreRules = []
           hint: rule.hint,
           file: filename,
           line: i + 1,
-          excerpt: line.trim().slice(0, 100),
+          excerpt: trimmed.slice(0, 100),
         });
       }
     }
@@ -259,11 +294,19 @@ function finalizeReport({ absTarget, files, checkProtocol, maxFileLines, ignoreR
   let scannedFiles = 0;
   let totalLines = 0;
 
+  const projectRoot = findProjectRoot(absTarget);
+
   for (const filePath of files) {
     const rel = toPosix(path.relative(absTarget, filePath)) || path.basename(filePath);
+    const projectRel = toPosix(path.relative(projectRoot, filePath));
     const ext = path.extname(filePath).toLowerCase();
 
-    if (rel === 'src/core/scanner.mjs' || rel === 'src/rules/security.mjs' || rel === 'src/rules/slop.mjs') continue;
+    // Scanner rule modules hold literal regexes of the patterns they detect
+    if (
+      projectRel === 'src/core/scanner.mjs' ||
+      projectRel === 'src/rules/security.mjs' ||
+      projectRel === 'src/rules/slop.mjs'
+    ) continue;
     if (rel.endsWith('.min.js') || rel.endsWith('.min.css')) continue;
 
     let content;
@@ -413,7 +456,7 @@ function finalizeReport({ absTarget, files, checkProtocol, maxFileLines, ignoreR
     securityScore,
     craftScore,
     grade: gradeForScore(totalScore),
-    verdict: verdictForScore(totalScore),
+    verdict: verdictForScore(totalScore, { securityOnly }),
     criticalCount: findings.filter((f) => f.severity === 'critical').length,
     highCount: findings.filter((f) => f.severity === 'high').length,
     securityCount: findings.filter((f) => f.tier === 'security').length,

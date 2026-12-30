@@ -92,7 +92,17 @@ export function walkFiles(rootDir, { exts = null, ignoreDirs = DEFAULT_IGNORE_DI
   const stat = fs.statSync(resolvedRoot);
   if (stat.isFile()) return [resolvedRoot];
 
-  const ignorePatterns = [...loadViberIgnore(resolvedRoot), ...compileIgnorePatterns(extraIgnore)];
+  const projectRoot = findProjectRoot(resolvedRoot);
+  const targetProjRel = toPosix(path.relative(projectRoot, resolvedRoot));
+  const targetBase = path.basename(resolvedRoot);
+  const rawProjectIgnore = projectRoot !== resolvedRoot ? loadViberIgnore(projectRoot) : [];
+  // If the user explicitly targeted an ignored folder (e.g. rv scan examples/.../slop-sample), honor their explicit target.
+  const targetExplicitlyIgnored =
+    rawProjectIgnore.length > 0 &&
+    rawProjectIgnore.some((fn) => fn(targetProjRel, targetBase) || targetProjRel.split('/').some((seg) => fn(seg, seg)));
+  const projectIgnore = targetExplicitlyIgnored ? [] : rawProjectIgnore;
+  const localIgnore = loadViberIgnore(resolvedRoot);
+  const extraMatchers = compileIgnorePatterns(extraIgnore);
 
   function visit(dir) {
     if (results.length >= maxFiles) return;
@@ -107,8 +117,13 @@ export function walkFiles(rootDir, { exts = null, ignoreDirs = DEFAULT_IGNORE_DI
       if (results.length >= maxFiles) return;
       const fullPath = path.join(dir, entry.name);
       const rel = toPosix(path.relative(resolvedRoot, fullPath));
+      const projRel = toPosix(path.relative(projectRoot, fullPath));
 
-      if (ignorePatterns.some((fn) => fn(rel, entry.name))) continue;
+      if (
+        projectIgnore.some((fn) => fn(projRel, entry.name)) ||
+        localIgnore.some((fn) => fn(rel, entry.name)) ||
+        extraMatchers.some((fn) => fn(rel, entry.name))
+      ) continue;
 
       if (entry.isDirectory()) {
         if (ignoreDirs.has(entry.name)) continue;
@@ -140,7 +155,10 @@ export function compileIgnorePatterns(patterns = []) {
 }
 
 export function loadIgnoreMatchers(rootDir, extraIgnore = []) {
-  return [...loadViberIgnore(rootDir), ...compileIgnorePatterns(extraIgnore)];
+  const resolved = path.resolve(rootDir);
+  const projectRoot = findProjectRoot(resolved);
+  const projectIgnore = projectRoot !== resolved ? loadViberIgnore(projectRoot) : [];
+  return [...projectIgnore, ...loadViberIgnore(resolved), ...compileIgnorePatterns(extraIgnore)];
 }
 
 export function isIgnoredPath(relPosix, matchers = [], ignoreDirs = DEFAULT_IGNORE_DIRS) {
