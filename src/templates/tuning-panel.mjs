@@ -38,15 +38,34 @@ export function renderTuningPanelSnippet() {
   const panel = document.createElement('aside');
   panel.className = 'rv-tune';
   panel.hidden = true;
-  panel.innerHTML = \`
-    <h4><span>■ DEV TUNING [~]</span><button type="button" class="rv-close" data-rv="close">✕</button></h4>
-    <label>Density <span id="rv-v-density">1.00</span><input type="range" min="0.8" max="1.25" step="0.05" value="1" data-rv="density"></label>
-    <label>Radius <span id="rv-v-radius">2px</span><input type="range" min="0" max="12" step="1" value="2" data-rv="radius"></label>
-    <label>Border <span id="rv-v-border">1px</span><input type="range" min="1" max="3" step="1" value="1" data-rv="borderWidth"></label>
-    <label>Motion <span id="rv-v-motion">160ms</span><input type="range" min="0" max="400" step="20" value="160" data-rv="motionMs"></label>
-    <label><input type="checkbox" data-rv="showGrid"> Show 80px column grid</label>
-    <button type="button" data-rv="copy">Copy Settings as JSON</button>
-  \`;
+  const mk = (tag, attrs = {}, text) => {
+    const n = document.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') n.className = v;
+      else if (k === 'dataRv') n.dataset.rv = v;
+      else n.setAttribute(k, String(v));
+    });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const h4 = mk('h4');
+  h4.append(mk('span', {}, '■ DEV TUNING [~]'), mk('button', { type: 'button', class: 'rv-close', dataRv: 'close' }, '✕'));
+  panel.appendChild(h4);
+
+  const mkSlider = (labelText, id, key, min, max, step, val, initTxt) => {
+    const lbl = mk('label', {}, labelText + ' ');
+    lbl.append(mk('span', { id }, initTxt), mk('input', { type: 'range', min, max, step, value: val, dataRv: key }));
+    return lbl;
+  };
+  panel.append(
+    mkSlider('Density', 'rv-v-density', 'density', '0.8', '1.25', '0.05', '1', '1.00'),
+    mkSlider('Radius', 'rv-v-radius', 'radius', '0', '12', '1', '2', '2px'),
+    mkSlider('Border', 'rv-v-border', 'borderWidth', '1', '3', '1', '1', '1px'),
+    mkSlider('Motion', 'rv-v-motion', 'motionMs', '0', '400', '20', '160', '160ms'),
+  );
+  const gridLbl = mk('label');
+  gridLbl.append(mk('input', { type: 'checkbox', dataRv: 'showGrid' }), document.createTextNode(' Show 80px column grid'));
+  panel.append(gridLbl, mk('button', { type: 'button', dataRv: 'copy' }, 'Copy Settings as JSON'));
   document.body.appendChild(panel);
 
   const apply = () => {

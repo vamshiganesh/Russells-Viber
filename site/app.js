@@ -142,6 +142,13 @@ function gradeOf(s) {
   return ['F', 'POTEMKIN ALERT — REBUILD'];
 }
 
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
 function runLiveScan() {
   const text = codeInput.value;
   charCount.textContent = `${text.length} chars`;
@@ -155,17 +162,23 @@ function runLiveScan() {
   const [grade, verdict] = gradeOf(score);
   lastAudit = { score, grade, count: hits.length };
 
-  liveScore.innerHTML = `${score}<span>/100</span>`;
+  liveScore.replaceChildren(document.createTextNode(String(score)), el('span', '', '/100'));
   liveScore.className = `score ${score >= 85 ? 'score-good' : score < 60 ? 'score-bad' : ''}`;
   liveGrade.textContent = grade;
   liveVerdict.textContent = verdict;
 
   if (hits.length === 0) {
-    findingsList.innerHTML = '<li class="finding-ok">Zero anti-slop defects detected in current snippet.</li>';
+    findingsList.replaceChildren(el('li', 'finding-ok', 'Zero anti-slop defects detected in current snippet.'));
   } else {
-    findingsList.innerHTML = hits
-      .map((h) => `<li class="sev-${h.sev}"><strong class="mono">${h.id}</strong> · ${h.label} <span class="mono subtle">(-${h.pts})</span></li>`)
-      .join('');
+    findingsList.replaceChildren(...hits.map((h) => {
+      const li = el('li', `sev-${h.sev}`);
+      li.append(
+        el('strong', 'mono', h.id),
+        document.createTextNode(` · ${h.label} `),
+        el('span', 'mono subtle', `(-${h.pts})`),
+      );
+      return li;
+    }));
   }
 }
 
@@ -201,20 +214,25 @@ function selectStyle(style) {
     anchor: style.anchor,
     color: { canvas: style.canvas, surface: style.surface, ink: style.ink, inkMuted: style.muted, border: style.border, accent: style.accent },
   }, null, 2);
-  styleGrid.querySelectorAll('.style-card').forEach((el) => {
-    el.classList.toggle('active', el.dataset.id === style.id);
+  styleGrid.querySelectorAll('.style-card').forEach((node) => {
+    node.classList.toggle('active', node.dataset.id === style.id);
   });
 }
 
 STYLES.forEach((s) => {
-  const btn = document.createElement('button');
+  const btn = el('button', 'style-card');
   btn.type = 'button';
-  btn.className = 'style-card';
   btn.dataset.id = s.id;
   btn.style.setProperty('--s-canvas', s.canvas);
   btn.style.setProperty('--s-ink', s.ink);
   btn.style.setProperty('--s-accent', s.accent);
-  btn.innerHTML = `<strong>${s.name}</strong><span>${s.anchor}</span><div class="swatches"><i style="background:${s.canvas}"></i><i style="background:${s.surface}"></i><i style="background:${s.ink}"></i><i style="background:${s.accent}"></i></div>`;
+  const swatches = el('div', 'swatches');
+  [s.canvas, s.surface, s.ink, s.accent].forEach((hex) => {
+    const dot = el('i');
+    dot.style.background = hex;
+    swatches.appendChild(dot);
+  });
+  btn.append(el('strong', '', s.name), el('span', '', s.anchor), swatches);
   btn.addEventListener('click', () => selectStyle(s));
   styleGrid.appendChild(btn);
 });
@@ -254,26 +272,32 @@ function renderProtocols() {
   });
 
   if (filtered.length === 0) {
-    protocolGrid.innerHTML = '<div class="panel" style="padding:16px;font-family:var(--mono);font-size:12px;">No protocols match that filter.</div>';
+    const empty = el('div', 'panel', 'No protocols match that filter.');
+    empty.style.padding = '16px';
+    empty.style.fontFamily = 'var(--mono)';
+    empty.style.fontSize = '12px';
+    protocolGrid.replaceChildren(empty);
     return;
   }
 
-  protocolGrid.innerHTML = '';
-  filtered.forEach((p) => {
-    const card = document.createElement('article');
-    card.className = 'proto-card';
+  protocolGrid.replaceChildren(...filtered.map((p) => {
+    const card = el('article', 'proto-card');
     const tagCls = p.origin === 'anti-slop' ? 'proto-tag-as' : p.origin === 'slop-slayer' ? 'proto-tag-ss' : p.origin === 'superhuman' ? 'proto-tag-bh' : 'proto-tag-vl';
-    card.innerHTML = `
-      <div class="proto-top"><span>${p.phase.toUpperCase()}</span><span class="${tagCls}">${p.origin.toUpperCase()}</span></div>
-      ${p.codename ? `<div class="proto-codename">// ${p.codename}</div>` : ''}
-      <h3>${p.title}</h3>
-      <p class="proto-when">${p.when}</p>
-      <p class="proto-text">${p.prompt}</p>
-      <button type="button" class="btn btn-sm">Copy Prompt</button>
-    `;
-    card.querySelector('button').addEventListener('click', () => copyText(p.prompt, `Copied: ${p.id}`));
-    protocolGrid.appendChild(card);
-  });
+    const top = el('div', 'proto-top');
+    top.append(el('span', '', p.phase.toUpperCase()), el('span', tagCls, p.origin.toUpperCase()));
+    card.appendChild(top);
+    if (p.codename) card.appendChild(el('div', 'proto-codename', `// ${p.codename}`));
+    card.append(
+      el('h3', '', p.title),
+      el('p', 'proto-when', p.when),
+      el('p', 'proto-text', p.prompt),
+    );
+    const copyBtn = el('button', 'btn btn-sm', 'Copy Prompt');
+    copyBtn.type = 'button';
+    copyBtn.addEventListener('click', () => copyText(p.prompt, `Copied: ${p.id}`));
+    card.appendChild(copyBtn);
+    return card;
+  }));
 }
 
 protocolSearch.addEventListener('input', renderProtocols);

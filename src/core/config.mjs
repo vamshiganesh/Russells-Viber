@@ -36,3 +36,28 @@ export function saveState(rootDir, patch) {
   writeJsonSafe(getStatePath(rootDir), next, { force: true });
   return next;
 }
+
+export const CONFIG_FILE = '.viberrc.json';
+
+export function getConfigPath(rootDir) {
+  return path.join(rootDir, CONFIG_FILE);
+}
+
+export function loadProjectConfig(rootDir) {
+  const defaults = {
+    minScore: null,
+    maxFileLines: 950,
+    ignoreRules: [],
+    ignorePaths: [],
+  };
+  const file = getConfigPath(rootDir);
+  if (!exists(file)) return defaults;
+  const raw = readJsonSafe(file, null);
+  if (!raw || typeof raw !== 'object') return defaults;
+  return {
+    minScore: typeof raw.minScore === 'number' ? raw.minScore : defaults.minScore,
+    maxFileLines: typeof raw.maxFileLines === 'number' && raw.maxFileLines > 0 ? raw.maxFileLines : defaults.maxFileLines,
+    ignoreRules: Array.isArray(raw.ignoreRules) ? raw.ignoreRules.map(String) : [],
+    ignorePaths: Array.isArray(raw.ignorePaths) ? raw.ignorePaths.map(String) : [],
+  };
+}

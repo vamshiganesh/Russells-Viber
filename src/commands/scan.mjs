@@ -1,28 +1,71 @@
 import path from 'node:path';
 import {
   scanDirectory,
+  scanFiles,
   renderScoreCardAscii,
   renderBadgeSvg,
   renderMarkdownReport,
+  renderSarifReport,
 } from '../core/scanner.mjs';
+import { getStagedFiles, getChangedFiles, isGitRepo } from '../core/git.mjs';
 import { writeFileSafe, exists, findProjectRoot } from '../core/fs-utils.mjs';
-import { saveState } from '../core/config.mjs';
+import { saveState, loadProjectConfig } from '../core/config.mjs';
 import { header, c, bar, padRight } from '../core/ui.mjs';
 
 export function runScan(args = {}) {
-  const target = path.resolve(args.target || process.cwd());
-  if (!exists(target)) {
-    console.error(`${c.err('ERROR')} Target does not exist: ${target}`);
-    return 2;
+  const cwd = args.cwd || process.cwd();
+  const rootDir = findProjectRoot(args.staged || args.diff ? cwd : path.resolve(args.target || cwd));
+  const cfg = loadProjectConfig(rootDir);
+
+  const cliIgnoreRules = args.ignoreRule
+    ? String(args.ignoreRule).split(',').map((s) => s.trim()).filter(Boolean)
+    : [];
+  const ignoreRules = [...new Set([...cfg.ignoreRules, ...cliIgnoreRules])];
+
+  let report;
+  if (args.staged) {
+    if (!isGitRepo(rootDir)) {
+      console.error(`${c.err('ERROR')} --staged requires a Git repository.`);
+      return 2;
+    }
+    const staged = getStagedFiles(rootDir);
+    report = scanFiles(staged, rootDir, {
+      checkProtocol: false,
+      maxFileLines: cfg.maxFileLines,
+      ignoreRules,
+      ignorePaths: cfg.ignorePaths,
+      mode: 'staged',
+    });
+  } else if (args.diff) {
+    if (!isGitRepo(rootDir)) {
+      console.error(`${c.err('ERROR')} --diff requires a Git repository.`);
+      return 2;
+    }
+    const baseRef = typeof args.diff === 'string' && args.diff !== 'true' ? args.diff : 'HEAD';
+    const changed = getChangedFiles(baseRef, rootDir);
+    report = scanFiles(changed, rootDir, {
+      checkProtocol: false,
+      maxFileLines: cfg.maxFileLines,
+      ignoreRules,
+      ignorePaths: cfg.ignorePaths,
+      mode: `diff:${baseRef}`,
+    });
+  } else {
+    const target = path.resolve(args.target || cwd);
+    if (!exists(target)) {
+      console.error(`${c.err('ERROR')} Target does not exist: ${target}`);
+      return 2;
+    }
+    report = scanDirectory(target, {
+      checkProtocol: args.noProtocol ? false : null,
+      maxFileLines: cfg.maxFileLines,
+      ignoreRules,
+      ignorePaths: cfg.ignorePaths,
+    });
   }
 
-  const report = scanDirectory(target, {
-    checkProtocol: args.noProtocol ? false : null,
-  });
-
-  // Save latest scan score into project state when initialized
-  const rootDir = findProjectRoot(target);
-  if (exists(path.join(rootDir, '.viber'))) {
+  // Save latest scan score into project state unless --no-state is passed
+  if (!args.noState && !args.staged && exists(path.join(rootDir, '.viber'))) {
     saveState(rootDir, {
       lastScan: {
         score: report.score,
@@ -38,14 +81,19 @@ export function runScan(args = {}) {
     writeFileSafe(badgePath, renderBadgeSvg(report), { force: true });
   }
 
-  if (args.json) {
+  if (args.sarif) {
+    console.log(JSON.stringify(renderSarifReport(report), null, 2));
+  } else if (args.json) {
     console.log(JSON.stringify(report, null, 2));
   } else if (args.md) {
     console.log(renderMarkdownReport(report));
   } else if (args.card) {
     console.log(renderScoreCardAscii(report));
+  } else if (args.quiet) {
+    console.log(`${report.score}/100 (${report.grade}) · ${report.scannedFiles} files · ${report.findings.length} findings`);
   } else {
-    console.log(header('Anti-Slop Audit', `${report.scannedFiles} files · ${report.totalLines} lines`));
+    const scopeLabel = report.mode === 'dir' ? `${report.scannedFiles} files · ${report.totalLines} lines` : `${report.mode} · ${report.scannedFiles} files · ${report.totalLines} lines`;
+    console.log(header('Anti-Slop Audit', scopeLabel));
     const scoreTone = report.score >= 85 ? c.ok : report.score >= 65 ? c.warn : c.err;
     console.log(
       `  ${scoreTone(c.bold(`${report.score}/100`))}  ${c.bold(`GRADE ${report.grade}`)}  ${c.muted('·')}  ${report.verdict}`,
@@ -72,10 +120,16 @@ export function runScan(args = {}) {
                 : c.muted('LOW ');
         console.log(`  ${sev} ${c.bold(f.ruleId)} ${f.title} ${c.muted(`(${f.file}:${f.line})`)}`);
         console.log(`       ${c.muted(f.excerpt)}`);
+        if (f.hint) {
+          console.log(`       ${c.muted(`→ ${f.hint}`)}`);
+        }
       }
       if (!args.all && report.findings.length > shown.length) {
         console.log(c.muted(`       ...${report.findings.length - shown.length} more (pass --all to view every finding)`));
       }
+    } else if (report.scannedFiles === 0 && (args.staged || args.diff)) {
+      console.log('');
+      console.log(`  ${c.ok('■ NOTHING TO AUDIT.')} ${c.muted('No changed scannable files found.')}`);
     } else {
       console.log('');
       console.log(`  ${c.ok('■ ZERO DEFECTS DETECTED.')} ${c.muted('No slop, dead clicks, or leaked secrets found.')}`);
@@ -87,7 +141,8 @@ export function runScan(args = {}) {
     console.log('');
   }
 
-  const minScore = args.min ? Number(args.min) : args.strict ? 85 : 0;
+  const configuredMin = typeof cfg.minScore === 'number' ? cfg.minScore : null;
+  const minScore = args.min ? Number(args.min) : args.strict ? (configuredMin ?? 85) : 0;
   if (report.criticalCount > 0 && args.strict) return 1;
   if (minScore > 0 && report.score < minScore) return 1;
   return 0;

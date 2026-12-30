@@ -1,6 +1,6 @@
 {
   "name": "russells-viber",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The Anti-Slop Control Plane & Universal Agent Protocol for High-Velocity Vibe Coding. Zero dependencies. Works with Claude Code, Codex, Cursor, Gemini CLI, Copilot, Windsurf & Antigravity.",
   "type": "module",
   "bin": {

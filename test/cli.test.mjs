@@ -88,3 +88,74 @@ test('end-to-end CLI lifecycle in isolated git repo', () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('v1.1 regression suite: precook SHA, .viber ignore, safe hook, staged commit + rollback, diff, sarif, viberrc', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viber-v11-'));
+  try {
+    assert.equal(git(['init', '-b', 'main'], tmp).status, 0);
+    git(['config', 'user.email', 'test@example.com'], tmp);
+    git(['config', 'user.name', 'Viber Tester'], tmp);
+
+    assert.equal(runCli(['init'], tmp).status, 0);
+    assert.equal(runCli(['showroom'], tmp).status, 0);
+    assert.equal(runCli(['styles'], tmp).status, 0);
+
+    // .viber/ artifacts (61+ hex colors in style-matrix.html) must not tank repo score
+    const cleanScan = runCli(['scan', '.', '--strict', '--min', '95', '--no-state'], tmp);
+    assert.equal(cleanScan.status, 0, cleanScan.stdout + cleanScan.stderr);
+    assert.match(cleanScan.stdout, /100\/100/);
+
+    // precook list must show dereferenced commit SHA, not annotated tag object SHA
+    assert.equal(runCli(['precook', 'baseline'], tmp).status, 0);
+    const headShort = git(['rev-parse', '--short', 'HEAD'], tmp).stdout.trim();
+    const listOut = runCli(['precook', 'list'], tmp).stdout;
+    assert.ok(listOut.includes(headShort), `Expected precook list to include commit SHA ${headShort}, got:\n${listOut}`);
+    const tag = listOut.match(/precook-baseline-\S+/)[0];
+
+    // hook install must refuse overwriting a foreign hook without --force
+    const hookPath = path.join(tmp, '.git/hooks/pre-commit');
+    fs.writeFileSync(hookPath, '#!/bin/sh\necho custom-hook\n', { mode: 0o755 });
+    const refused = runCli(['hook', 'install'], tmp);
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /REFUSED/);
+    assert.match(fs.readFileSync(hookPath, 'utf8'), /custom-hook/);
+
+    // --force backs up previous hook and installs viber staged/stateless hook
+    const forced = runCli(['hook', 'install', '--force'], tmp);
+    assert.equal(forced.status, 0, forced.stderr);
+    assert.ok(fs.existsSync(`${hookPath}.viber-backup`));
+    assert.match(fs.readFileSync(hookPath, 'utf8'), /--staged --no-state/);
+
+    // Sloppy file triggers hints, --diff, --sarif, and blocks staged commit
+    fs.mkdirSync(path.join(tmp, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'src/bad.js'), 'const out = eval(input);\n');
+    const diffScan = runCli(['scan', '--diff', '--no-state'], tmp);
+    assert.match(diffScan.stdout, /GOBLIN-001/);
+    assert.match(diffScan.stdout, /→ Ban eval/);
+
+    const sarifRes = runCli(['scan', '--diff', '--sarif', '--no-state'], tmp);
+    const sarif = JSON.parse(sarifRes.stdout);
+    assert.equal(sarif.version, '2.1.0');
+    assert.equal(sarif.runs[0].results.length, 1);
+
+    // .viberrc.json ignoreRules lets teams tune rules explicitly
+    fs.writeFileSync(path.join(tmp, '.viberrc.json'), JSON.stringify({ ignoreRules: ['GOBLIN-001'] }));
+    const ignoredRes = runCli(['scan', '--diff', '--quiet', '--no-state'], tmp);
+    assert.match(ignoredRes.stdout, /100\/100/);
+    fs.unlinkSync(path.join(tmp, '.viberrc.json'));
+
+    // Staged clean commit leaves .viber/state.json clean so precook rollback succeeds immediately
+    fs.writeFileSync(path.join(tmp, 'src/good.js'), 'export const sum = (a, b) => a + b;\n');
+    fs.unlinkSync(path.join(tmp, 'src/bad.js'));
+    git(['add', 'src/good.js'], tmp);
+    const commitRes = git(['commit', '-m', 'add clean helper'], tmp);
+    assert.equal(commitRes.status, 0, commitRes.stderr);
+    assert.equal(git(['status', '--porcelain'], tmp).stdout.trim(), '');
+
+    const rb = runCli(['precook', 'rollback', tag], tmp);
+    assert.equal(rb.status, 0, rb.stderr);
+    assert.match(rb.stdout, /SAFE/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

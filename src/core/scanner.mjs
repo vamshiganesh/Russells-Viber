@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { walkFiles, toPosix, exists } from './fs-utils.mjs';
+import { walkFiles, toPosix, exists, loadIgnoreMatchers, isIgnoredPath } from './fs-utils.mjs';
 import { maskSecret } from './ui.mjs';
 
 const CODE_EXTS = new Set([
@@ -49,6 +49,13 @@ const SECRET_RULES = [
     rx: /(?:api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token)\s*[:=]\s*['"][A-Za-z0-9_\-./+=]{16,}['"]/i,
     severity: 'critical',
     penalty: 12,
+  },
+  {
+    id: 'SEC-006',
+    title: '[Pants-On-Before-Prod] Hardcoded Bearer authorization token',
+    rx: /\bBearer\s+(?!\$\{|<)[A-Za-z0-9_\-.=]{16,}\b/,
+    severity: 'critical',
+    penalty: 15,
   },
 ];
 
@@ -141,7 +148,7 @@ const TEXT_RULES = [
     title: 'Empty click handler (Potemkin button)',
     hint: 'Zero-Dead-Click Contract: wire a real state change or remove the button.',
     exts: UI_EXTS,
-    rx: /onClick\s*=\s*\{\s*\(\s*\)\s*=>\s*\{\s*\}\s*\}|onclick\s*=\s*["']\s*["']/i,
+    rx: /onClick\s*=\s*\{\s*\(\s*\)\s*=>\s*\{\s*(?:\/\*[\s\S]*?\*\/\s*|\/\/[^\n]*\s*)*\}\s*\}|onclick\s*=\s*["']\s*["']/i,
   },
   {
     id: 'CLICK-002',
@@ -214,6 +221,16 @@ const TEXT_RULES = [
     rx: /\bpickle\.loads?\s*\(/,
   },
   {
+    id: 'GOBLIN-004',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 8,
+    title: '[Paranoid-Goblin] Unsafe DOM HTML sink (innerHTML / outerHTML / document.write)',
+    hint: 'Prefer textContent or DOM construction APIs; sanitize strictly if HTML is required.',
+    exts: new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte']),
+    rx: /\.(?:innerHTML|outerHTML)\s*=(?!=)|\bdocument\.write(?:ln)?\s*\(/,
+  },
+  {
     id: 'AMNESIA-001',
     category: 'secrets',
     severity: 'high',
@@ -262,18 +279,60 @@ export function verdictForScore(score) {
   return 'POTEMKIN ALERT — REBUILD';
 }
 
-export function scanCodeText(text, filename = 'snippet.html') {
+const MULTILINE_RULES = [
+  {
+    id: 'SLOP-001',
+    category: 'taste',
+    severity: 'high',
+    penalty: 10,
+    title: 'Purple/indigo/cyan gradient cliché',
+    hint: 'Replace statistical-mean gradients with matte surface shifts and crisp 1px hairlines.',
+    exts: UI_EXTS,
+    rx: /(?:linear|radial|conic)-gradient\([^)]{0,240}(?:#(?:6366f1|8b5cf6|a855f7|7c3aed|9333ea|6d28d9|4f46e5|06b6d4|22d3ee|ec4899|d946ef)|\b(?:indigo|violet|purple|fuchsia|cyan)\b)[^)]{0,120}\)/gi,
+  },
+  {
+    id: 'CLICK-001',
+    category: 'clicks',
+    severity: 'high',
+    penalty: 8,
+    title: 'Empty click handler (Potemkin button)',
+    hint: 'Zero-Dead-Click Contract: wire a real state change or remove the button.',
+    exts: UI_EXTS,
+    rx: /onClick\s*=\s*\{\s*\(\s*\)\s*=>\s*\{\s*(?:\/\*[\s\S]*?\*\/\s*|\/\/[^\n]*\s*)*\}\s*\}/gi,
+  },
+];
+
+function lineNumberAt(text, index) {
+  let line = 1;
+  for (let i = 0; i < index; i += 1) {
+    if (text.charCodeAt(i) === 10) line += 1;
+  }
+  return line;
+}
+
+export function scanCodeText(text, filename = 'snippet.html', { ignoreRules = [] } = {}) {
   const ext = path.extname(filename).toLowerCase() || '.html';
-  const lines = String(text).split(/\r?\n/);
+  const raw = String(text);
+  const lines = raw.split(/\r?\n/);
+  const ignored = new Set(ignoreRules.map((r) => String(r).toUpperCase()));
+
+  if (lines.slice(0, 5).some((l) => l.includes('viber-ignore-file'))) {
+    return [];
+  }
+
   const findings = [];
+  const seenKey = new Set();
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     if (line.includes('viber-ignore')) continue;
 
     for (const rule of TEXT_RULES) {
+      if (ignored.has(rule.id)) continue;
       if (rule.exts && !rule.exts.has(ext)) continue;
       if (rule.rx.test(line)) {
+        const key = `${rule.id}::${i + 1}`;
+        seenKey.add(key);
         findings.push({
           ruleId: rule.id,
           category: rule.category,
@@ -289,6 +348,7 @@ export function scanCodeText(text, filename = 'snippet.html') {
     }
 
     for (const rule of SECRET_RULES) {
+      if (ignored.has(rule.id)) continue;
       const m = line.match(rule.rx);
       if (m) {
         findings.push({
@@ -306,12 +366,38 @@ export function scanCodeText(text, filename = 'snippet.html') {
     }
   }
 
+  // Multiline structural pass for formatting that evades line-by-line checks
+  for (const rule of MULTILINE_RULES) {
+    if (ignored.has(rule.id)) continue;
+    if (rule.exts && !rule.exts.has(ext)) continue;
+    rule.rx.lastIndex = 0;
+    let m;
+    while ((m = rule.rx.exec(raw)) !== null) {
+      if (!m[0].includes('\n')) continue;
+      const lineNum = lineNumberAt(raw, m.index);
+      if (lines[lineNum - 1]?.includes('viber-ignore')) continue;
+      const key = `${rule.id}::${lineNum}`;
+      if (seenKey.has(key)) continue;
+      seenKey.add(key);
+      findings.push({
+        ruleId: rule.id,
+        category: rule.category,
+        severity: rule.severity,
+        penalty: rule.penalty,
+        title: rule.title,
+        hint: rule.hint,
+        file: filename,
+        line: lineNum,
+        excerpt: m[0].replace(/\s+/g, ' ').trim().slice(0, 100),
+      });
+    }
+  }
+
   return findings;
 }
 
-export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 950 } = {}) {
-  const absTarget = path.resolve(targetDir);
-  const files = walkFiles(absTarget, { exts: CODE_EXTS });
+function finalizeReport({ absTarget, files, checkProtocol, maxFileLines, ignoreRules, mode }) {
+  const ignored = new Set((ignoreRules || []).map((r) => String(r).toUpperCase()));
   const findings = [];
   const uniqueHexes = new Set();
   let scannedFiles = 0;
@@ -324,6 +410,9 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
     // Avoid self-flagging scanner rule definitions when scanning the CLI repo itself
     if (rel === 'src/core/scanner.mjs') continue;
 
+    // Skip huge minified bundles
+    if (rel.endsWith('.min.js') || rel.endsWith('.min.css')) continue;
+
     let content;
     try {
       content = fs.readFileSync(filePath, 'utf8');
@@ -331,20 +420,22 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
       continue;
     }
 
-    // Skip huge minified bundles
-    if (rel.endsWith('.min.js') || rel.endsWith('.min.css')) continue;
-
     scannedFiles += 1;
     const lines = content.split(/\r?\n/);
     totalLines += lines.length;
 
-    // Skip markdown documentation for UI slop rules; still check secrets
+    if (lines.slice(0, 5).some((l) => l.includes('viber-ignore-file'))) {
+      continue;
+    }
+
+    // Skip markdown/json documentation for UI slop rules; still check secrets
     const isDoc = ext === '.md' || ext === '.json';
     if (isDoc) {
       for (let i = 0; i < lines.length; i += 1) {
         const line = lines[i];
         if (line.includes('viber-ignore')) continue;
         for (const rule of SECRET_RULES) {
+          if (ignored.has(rule.id)) continue;
           const m = line.match(rule.rx);
           if (m) {
             findings.push({
@@ -364,7 +455,7 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
       continue;
     }
 
-    const fileFindings = scanCodeText(content, rel);
+    const fileFindings = scanCodeText(content, rel, { ignoreRules });
     findings.push(...fileFindings);
 
     if (ext === '.css' || ext === '.scss' || ext === '.html') {
@@ -372,7 +463,7 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
       for (const h of hexMatches) uniqueHexes.add(h.toLowerCase());
     }
 
-    if (lines.length > maxFileLines) {
+    if (!ignored.has('CHAINSAW-001') && lines.length > maxFileLines) {
       findings.push({
         ruleId: 'CHAINSAW-001',
         category: 'hygiene',
@@ -388,7 +479,7 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
   }
 
   // Flag raw hex sprawl when tokens.json discipline is missing
-  if (uniqueHexes.size > 28) {
+  if (!ignored.has('SLOP-006') && uniqueHexes.size > 28) {
     findings.push({
       ruleId: 'SLOP-006',
       category: 'taste',
@@ -402,13 +493,15 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
     });
   }
 
-  // Protocol readiness (auto-skip strict penalty when scanning an isolated subfolder like site/)
+  // Protocol readiness (auto-skip strict penalty when scanning an isolated subfolder, staged, or diff subset)
   const hasRootMarkers =
     exists(path.join(absTarget, 'package.json')) ||
     exists(path.join(absTarget, '.git')) ||
     exists(path.join(absTarget, 'goal.md'));
 
-  const shouldCheckProtocol = checkProtocol === null ? hasRootMarkers : checkProtocol;
+  const shouldCheckProtocol =
+    checkProtocol !== null ? checkProtocol : mode === 'dir' ? hasRootMarkers : false;
+
   const protocolChecks = {
     goal: exists(path.join(absTarget, 'goal.md')),
     invariants: exists(path.join(absTarget, 'INVARIANTS.md')),
@@ -461,6 +554,7 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
 
   return {
     target: toPosix(absTarget),
+    mode,
     scannedFiles,
     totalLines,
     uniqueHexes: uniqueHexes.size,
@@ -474,6 +568,28 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
     findings,
     timestamp: new Date().toISOString(),
   };
+}
+
+export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 950, ignoreRules = [], ignorePaths = [] } = {}) {
+  const absTarget = path.resolve(targetDir);
+  const files = walkFiles(absTarget, { exts: CODE_EXTS, extraIgnore: ignorePaths });
+  return finalizeReport({ absTarget, files, checkProtocol, maxFileLines, ignoreRules, mode: 'dir' });
+}
+
+export function scanFiles(fileList, rootDir, { checkProtocol = false, maxFileLines = 950, ignoreRules = [], ignorePaths = [], mode = 'files' } = {}) {
+  const absTarget = path.resolve(rootDir);
+  const matchers = loadIgnoreMatchers(absTarget, ignorePaths);
+  const files = fileList
+    .map((f) => path.resolve(absTarget, f))
+    .filter((abs) => {
+      const ext = path.extname(abs).toLowerCase();
+      if (!CODE_EXTS.has(ext)) return false;
+      if (!exists(abs)) return false;
+      const rel = toPosix(path.relative(absTarget, abs));
+      if (isIgnoredPath(rel, matchers)) return false;
+      return true;
+    });
+  return finalizeReport({ absTarget, files, checkProtocol, maxFileLines, ignoreRules, mode });
 }
 
 export function renderScoreCardAscii(report) {
@@ -530,10 +646,57 @@ export function renderMarkdownReport(report) {
     lines.push('', '### Findings', '');
     for (const f of report.findings.slice(0, 20)) {
       lines.push(`- **${f.ruleId}** (\`${f.severity}\`) — ${f.title} · \`${f.file}:${f.line}\``);
+      if (f.hint) lines.push(`  - *Fix:* ${f.hint}`);
     }
     if (report.findings.length > 20) {
       lines.push(`- ...and ${report.findings.length - 20} more findings.`);
     }
   }
   return `${lines.join('\n')}\n`;
+}
+
+export function renderSarifReport(report) {
+  const ruleMap = new Map();
+  const levelFor = (sev) => (sev === 'critical' || sev === 'high' ? 'error' : sev === 'medium' ? 'warning' : 'note');
+
+  for (const f of report.findings) {
+    if (!ruleMap.has(f.ruleId)) {
+      ruleMap.set(f.ruleId, {
+        id: f.ruleId,
+        shortDescription: { text: f.title },
+        help: { text: f.hint || f.title },
+        defaultConfiguration: { level: levelFor(f.severity) },
+      });
+    }
+  }
+
+  return {
+    $schema: 'https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json',
+    version: '2.1.0',
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: 'Russells-Viber',
+            informationUri: 'https://github.com/vamshiganesh/Russells-Viber',
+            version: '1.1.0',
+            rules: [...ruleMap.values()],
+          },
+        },
+        results: report.findings.map((f) => ({
+          ruleId: f.ruleId,
+          level: levelFor(f.severity),
+          message: { text: `${f.title}${f.hint ? ` — ${f.hint}` : ''}` },
+          locations: [
+            {
+              physicalLocation: {
+                artifactLocation: { uri: f.file === '(aggregate)' ? '.' : f.file },
+                region: { startLine: Math.max(1, f.line || 1) },
+              },
+            },
+          ],
+        })),
+      },
+    ],
+  };
 }

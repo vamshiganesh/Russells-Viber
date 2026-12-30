@@ -26,7 +26,9 @@ export function getGitRoot(cwd = process.cwd()) {
 
 export function getBranch(cwd = process.cwd()) {
   const res = runGit(['rev-parse', '--abbrev-ref', 'HEAD'], cwd);
-  return res.ok ? res.stdout : 'detached';
+  if (res.ok && res.stdout) return res.stdout;
+  const sym = runGit(['symbolic-ref', '--short', 'HEAD'], cwd);
+  return sym.ok && sym.stdout ? sym.stdout : 'detached';
 }
 
 export function getStatusShort(cwd = process.cwd()) {
@@ -46,7 +48,20 @@ export function getRecentCommits(cwd = process.cwd(), count = 6) {
 
 export function getStagedFiles(cwd = process.cwd()) {
   const res = runGit(['diff', '--cached', '--name-only', '--diff-filter=ACMR'], cwd);
-  return res.ok && res.stdout ? res.stdout.split(/\r?\n/) : [];
+  return res.ok && res.stdout ? res.stdout.split(/\r?\n/).filter(Boolean) : [];
+}
+
+export function getChangedFiles(baseRef = 'HEAD', cwd = process.cwd()) {
+  const diffRes = runGit(['diff', '--name-only', '--diff-filter=ACMR', baseRef], cwd);
+  const files = new Set(diffRes.ok && diffRes.stdout ? diffRes.stdout.split(/\r?\n/).filter(Boolean) : []);
+  // Also include untracked non-ignored files when comparing against HEAD
+  if (baseRef === 'HEAD') {
+    const untracked = runGit(['ls-files', '--others', '--exclude-standard'], cwd);
+    if (untracked.ok && untracked.stdout) {
+      for (const f of untracked.stdout.split(/\r?\n/).filter(Boolean)) files.add(f);
+    }
+  }
+  return [...files].sort();
 }
 
 export function slugifyCheckpoint(raw) {
@@ -92,13 +107,13 @@ export function createPrecookCheckpoint(name, cwd = process.cwd()) {
 export function listPrecookTags(cwd = process.cwd()) {
   if (!isGitRepo(cwd)) return [];
   const res = runGit(
-    ['tag', '-l', 'precook-*', '--sort=-creatordate', '--format=%(refname:short)|%(objectname:short)|%(creatordate:short)|%(subject)'],
+    ['tag', '-l', 'precook-*', '--sort=-creatordate', '--format=%(refname:short)|%(*objectname:short)|%(objectname:short)|%(creatordate:short)|%(subject)'],
     cwd,
   );
   if (!res.ok || !res.stdout) return [];
   return res.stdout.split(/\r?\n/).map((line) => {
-    const [tag, commit, date, subject] = line.split('|');
-    return { tag, commit, date, subject };
+    const [tag, derefCommit, objSha, date, subject] = line.split('|');
+    return { tag, commit: derefCommit || objSha, date, subject };
   });
 }
 

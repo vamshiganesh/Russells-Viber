@@ -100,7 +100,7 @@ Short commands you type every day. Unhinged codenames you quote in PRs.
 | Command | What It Actually Does |
 | :--- | :--- |
 | `viber init` | Bootstraps anchors + compiles rules for all 6 AI agents |
-| `viber scan [dir]` | Static Anti-Slop + **Slop-Slayer** audit (`--strict`, `--min N`, `--card`, `--badge out.svg`, `--json`, `--md`) |
+| `viber scan [dir]` | Static heuristic Anti-Slop + **Slop-Slayer** audit (`--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
 | `viber deps [--online]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
 | `viber precook [name]` | Commits pending work & tags a clean Git checkpoint (`list`, `rollback <tag>`) |
 | `viber notepad [on\|off\|add]` | Hard read-only brainstorm lock + timestamped capture in `.viber/notepad.md` |
@@ -109,8 +109,8 @@ Short commands you type every day. Unhinged codenames you quote in PRs.
 | `viber prompt [id\|search]` | Instant lookup across all **53 unified protocols** (Velocity, Anti-Slop, Slop-Slayer, Beyond-Human) |
 | `viber showroom` | Drops self-contained `showroom.html` + zero-dep `~` Dev Tuning Panel (`tuning-panel.js`) |
 | `viber styles` | Drops interactive **10-Style Vertical Slice Matrix** with live `tokens.json` export |
-| `viber hook [install\|remove]` | Real Git `pre-commit` gate blocking secret leaks & slop regressions |
-| `viber doctor` | Checks Node version, Git, anchors, locks, and precook tags |
+| `viber hook [install [--force]\|remove\|status]` | Staged, stateless Git `pre-commit` gate (refuses to overwrite custom hooks without `--force` backup) |
+| `viber doctor` | Checks Node version, Git, anchors, hook, `.viberrc.json`, `.viberignore`, and precook tags |
 
 ### Share Your Repo’s Score
 
@@ -141,7 +141,7 @@ Paste the ASCII card on X/Reddit/Discord or embed the generated SVG badge right 
 Zero dependencies, zero build step. Open [`site/index.html`](site/index.html) directly in any browser (or serve it on GitHub Pages):
 - **Live Anti-Slop Analyzer** — paste HTML/CSS/JS/TSX and watch defects & scores update instantly, plus 1-click **"Copy Share Card"**
 - **10-Style Vertical Slice Switcher** — click any curated non-slop design archetype (Braun/Swiss, Field Synth, Japanese Rail, Architectural Monograph, Broadsheet, Tactical OLED, Phosphor Lab, Bauhaus, Clinical Lab, Warm Vellum), apply it live to the page, and export `tokens.json`
-- **Searchable 39-Protocol Library** — instant search (`/` or `Cmd/Ctrl+K`), filter by phase/origin, 1-click copy
+- **Searchable 53-Protocol Library** — instant search (`/` or `Cmd/Ctrl+K`), filter by phase/origin, 1-click copy
 - **Real `~` Dev Tuning Panel** — press `~` to dial density, radius, border weight, motion timing, and an 80px grid overlay live
 
 ---

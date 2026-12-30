@@ -14,7 +14,7 @@ import { runDeps } from '../src/commands/deps.mjs';
 import { PROTOCOLS } from '../src/protocols/registry.mjs';
 import { c, header } from '../src/core/ui.mjs';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 function parseArgs(argv) {
   const positional = [];
@@ -49,7 +49,8 @@ function showHelp() {
   console.log(`    viber <command> [options]\n`);
   console.log(`  ${c.bold('COMMANDS')}`);
   console.log(`    ${c.accent('init')}      [--agents all|claude,codex,cursor,copilot,gemini,windsurf] [--force]`);
-  console.log(`    ${c.accent('scan')}      [dir] [--strict] [--min N] [--card] [--json] [--md] [--badge out.svg] [--all]`);
+  console.log(`    ${c.accent('scan')}      [dir] [--staged] [--diff[=ref]] [--strict] [--min N] [--no-state] [--quiet]`);
+  console.log(`              [--card] [--json] [--md] [--sarif] [--badge out.svg] [--ignore-rule ID,ID] [--all]`);
   console.log(`    ${c.accent('precook')}   [name] | list | rollback <tag> [--hard]`);
   console.log(`    ${c.accent('notepad')}   [on|off|status|add <note...>]`);
   console.log(`    ${c.accent('handoff')}   [--out HANDOFF.md]`);
@@ -57,11 +58,13 @@ function showHelp() {
   console.log(`    ${c.accent('council')}   [target] [--out .viber/council-packet.md]`);
   console.log(`    ${c.accent('showroom')}  [--out .viber/showroom.html]`);
   console.log(`    ${c.accent('styles')}    [--out .viber/style-matrix.html]`);
-  console.log(`    ${c.accent('hook')}      [install|remove|status]`);
-  console.log(`    ${c.accent('doctor')}    Verify workspace anchors, git, and lock state`);
+  console.log(`    ${c.accent('hook')}      [install [--force]|remove|status]`);
+  console.log(`    ${c.accent('doctor')}    Verify workspace anchors, git, hook, config, and lock state`);
   console.log(`    ${c.accent('deps')}      Slop-Squat Swatter — audit package.json [--online] [--json]\n`);
   console.log(`  ${c.bold('EXAMPLES')}`);
   console.log(`    viber init`);
+  console.log(`    viber scan --staged --no-state --strict`);
+  console.log(`    viber scan --diff=origin/main --sarif > results.sarif`);
   console.log(`    viber scan ./src --card --badge anti-slop.svg`);
   console.log(`    viber precook hero-redesign`);
   console.log(`    viber prompt gauntlet-loop\n`);
@@ -87,14 +90,20 @@ async function main() {
     case 'scan':
       return runScan({
         target: positional[1] || '.',
+        staged: Boolean(flags.staged),
+        diff: flags.diff,
         strict: flags.strict,
         min: flags.min,
         card: flags.card,
         json: flags.json,
         md: flags.md,
+        sarif: flags.sarif,
+        quiet: flags.quiet,
         badge: flags.badge,
         all: flags.all,
+        noState: Boolean(flags['no-state']),
         noProtocol: flags['no-protocol'],
+        ignoreRule: flags['ignore-rule'],
       });
     case 'precook': {
       const arg1 = positional[1];
@@ -124,7 +133,7 @@ async function main() {
     case 'styles':
       return runStyles({ out: flags.out });
     case 'hook':
-      return runHook({ action: positional[1] || 'status' });
+      return runHook({ action: positional[1] || 'status', force: Boolean(flags.force) });
     case 'doctor':
       return runDoctor();
     case 'deps':

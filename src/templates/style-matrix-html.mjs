@@ -134,21 +134,27 @@ export function renderStyleMatrixHtml(projectName = 'Project') {
       card.style.setProperty('--accent', s.accent);
       card.style.setProperty('--font', s.font);
       card.style.setProperty('--radius', s.radius);
-      card.innerHTML = \`
-        <div class="slice-top"><span>\${s.name}</span><span>\${s.radius}</span></div>
-        <div class="panel">
-          <h3>Build Status: 96/100</h3>
-          <p>\${s.anchor}</p>
-          <button type="button" class="cta">Lock This Direction</button>
-        </div>
-        <div class="swatches">
-          <span class="swatch" style="background:\${s.canvas}" title="canvas"></span>
-          <span class="swatch" style="background:\${s.surface}" title="surface"></span>
-          <span class="swatch" style="background:\${s.ink}" title="ink"></span>
-          <span class="swatch" style="background:\${s.accent}" title="accent"></span>
-        </div>
-      \`;
-      card.querySelector('.cta').addEventListener('click', () => {
+      const mk = (tag, cls, text) => {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined) n.textContent = text;
+        return n;
+      };
+      const top = mk('div', 'slice-top');
+      top.append(mk('span', '', s.name), mk('span', '', s.radius));
+      const panel = mk('div', 'panel');
+      const cta = mk('button', 'cta', 'Lock This Direction');
+      cta.type = 'button';
+      panel.append(mk('h3', '', 'Build Status: 96/100'), mk('p', '', s.anchor), cta);
+      const swatches = mk('div', 'swatches');
+      [['canvas', s.canvas], ['surface', s.surface], ['ink', s.ink], ['accent', s.accent]].forEach(([label, hex]) => {
+        const sw = mk('span', 'swatch');
+        sw.style.background = hex;
+        sw.title = label;
+        swatches.appendChild(sw);
+      });
+      card.append(top, panel, swatches);
+      cta.addEventListener('click', () => {
         const tokens = {
           archetype: s.id,
           anchor: s.anchor,
