@@ -1,0 +1,22 @@
+{
+  "version": "1.0.0",
+  "initializedAt": "2026-12-30T17:46:22.778Z",
+  "notepadMode": false,
+  "notepadUpdatedAt": null,
+  "styleLocked": null,
+  "agents": [
+    "claude",
+    "codex",
+    "cursor",
+    "copilot",
+    "gemini",
+    "windsurf"
+  ],
+  "lastScan": {
+    "score": 100,
+    "grade": "A+",
+    "findings": 0,
+    "timestamp": "2026-12-30T17:46:23.025Z"
+  },
+  "gauntletRuns": 0
+}

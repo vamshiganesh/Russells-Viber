@@ -1,0 +1,58 @@
+{
+  "name": "russells-viber",
+  "version": "1.0.0",
+  "description": "The Anti-Slop Control Plane & Universal Agent Protocol for High-Velocity Vibe Coding. Zero dependencies. Works with Claude Code, Codex, Cursor, Gemini CLI, Copilot, Windsurf & Antigravity.",
+  "type": "module",
+  "bin": {
+    "viber": "./bin/viber.mjs",
+    "russells-viber": "./bin/viber.mjs"
+  },
+  "main": "./src/core/scanner.mjs",
+  "exports": {
+    ".": "./src/core/scanner.mjs",
+    "./protocols": "./src/protocols/registry.mjs",
+    "./compiler": "./src/protocols/compiler.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "docs/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "scan": "node ./bin/viber.mjs scan ./site --strict",
+    "scan:slop": "node ./bin/viber.mjs scan ./examples/slop-to-craft/slop-sample",
+    "scan:craft": "node ./bin/viber.mjs scan ./examples/slop-to-craft/craft-sample --strict",
+    "doctor": "node ./bin/viber.mjs doctor",
+    "site": "node -e \"console.log('Open site/index.html directly or run: npx serve site')\""
+  },
+  "keywords": [
+    "vibe-coding",
+    "ai-coding",
+    "anti-slop",
+    "claude-code",
+    "cursor",
+    "codex",
+    "gemini-cli",
+    "agent-skills",
+    "prompts",
+    "qa",
+    "design-tokens",
+    "cli"
+  ],
+  "author": "vamshiganesh",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vamshiganesh/Russells-Viber.git"
+  },
+  "homepage": "https://github.com/vamshiganesh/Russells-Viber#readme",
+  "bugs": {
+    "url": "https://github.com/vamshiganesh/Russells-Viber/issues"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

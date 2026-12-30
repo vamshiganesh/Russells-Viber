@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dispatch Checkpoint Monitor</title>
+  <style>
+    :root { --canvas: #F4F2EC; --surface: #FAF9F5; --ink: #141413; --border: #D1CCC1; --accent: #D9481E; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font-family: "Space Grotesk", "Helvetica Neue", sans-serif; padding: 32px; }
+    .panel { max-width: 520px; background: var(--surface); border: 1px solid var(--border); padding: 24px; }
+    button { background: var(--accent); color: var(--surface); border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <p>RELEASE GATE · ACTIVE</p>
+    <h1>Checkpoint saved at 14:22 UTC</h1>
+    <p id="status">Commit 9f2a41c verified across 4 files with zero console errors.</p>
+    <button type="button" id="verify-btn">Verify Integrity</button>
+  </main>
+  <script>
+    document.getElementById('verify-btn').addEventListener('click', () => {
+      document.getElementById('status').textContent = 'Integrity check passed at ' + new Date().toISOString().slice(11, 19) + ' UTC.';
+    });
+  </script>
+</body>
+</html>

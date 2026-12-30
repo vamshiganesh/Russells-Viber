@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Russells-Viber — Anti-Slop Control Plane</title>
+  <meta name="description" content="The viber that audits all vibers that don't audit themselves. Zero-dependency CLI, 39 protocols, static Anti-Slop scanner, and universal agent adapter.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" data-action="top">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>RUSSELLS-VIBER</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#analyzer" data-action="scroll">Analyzer</a>
+        <a href="#styles" data-action="scroll">10 Styles</a>
+        <a href="#protocols" data-action="scroll">Protocols (39)</a>
+        <a href="#loop" data-action="scroll">5-Step Loop</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost" id="open-tuning" title="Toggle Dev Tuning Panel (~)">Tune [~]</button>
+        <a class="btn btn-dark" href="https://github.com/vamshiganesh/Russells-Viber" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">OPEN-SOURCE · ZERO DEPENDENCIES · MIT</p>
+          <h1>The viber that audits all vibers that don’t audit themselves.</h1>
+          <p class="lead">
+            High-velocity vibe coding ships fast, then collapses into purple gradients, dead buttons, and context rot.
+            Russells-Viber installs a hard protocol layer across Claude Code, Codex, Cursor, Copilot, Gemini CLI, Windsurf, and Antigravity.
+          </p>
+          <div class="install-bar">
+            <code id="install-cmd">npx russells-viber init</code>
+            <button type="button" class="btn btn-accent" data-copy="npx russells-viber init">Copy Command</button>
+          </div>
+          <div class="hero-meta">
+            <span>39 Unified Protocols</span>
+            <span>0 Runtime Deps</span>
+            <span>6 Agent Adapters</span>
+            <span>Built-in Git Safety</span>
+          </div>
+        </div>
+
+        <aside class="hero-card" aria-label="Dogfooded score proof">
+          <div class="card-bar">
+            <span>BENCHMARK · DOGFOODED AUDIT</span>
+            <span class="mono">CLI v1.0.0</span>
+          </div>
+          <div class="proof-row">
+            <div>
+              <div class="mono label">SLOP-SAMPLE</div>
+              <div class="score score-bad">39<span>/100</span></div>
+              <div class="mono subtle">GRADE F · REBUILD</div>
+            </div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div>
+              <div class="mono label">CRAFT-SAMPLE</div>
+              <div class="score score-good">100<span>/100</span></div>
+              <div class="mono subtle">GRADE A+ · VERIFIED</div>
+            </div>
+          </div>
+          <div class="proof-bars">
+            <div class="bar-line"><span>TASTE</span><div class="track"><i style="width:100%"></i></div><span class="mono">25/25</span></div>
+            <div class="bar-line"><span>COPY</span><div class="track"><i style="width:100%"></i></div><span class="mono">20/20</span></div>
+            <div class="bar-line"><span>CLICKS</span><div class="track"><i style="width:100%"></i></div><span class="mono">20/20</span></div>
+            <div class="bar-line"><span>SECRETS</span><div class="track"><i style="width:100%"></i></div><span class="mono">15/15</span></div>
+            <div class="bar-line"><span>HYGIENE</span><div class="track"><i style="width:100%"></i></div><span class="mono">10/10</span></div>
+            <div class="bar-line"><span>PROTOCOL</span><div class="track"><i style="width:100%"></i></div><span class="mono">10/10</span></div>
+          </div>
+          <div class="card-foot">
+            <button type="button" class="btn btn-ghost" data-copy="npx russells-viber scan . --card --badge anti-slop.svg">Copy Audit Command</button>
+            <button type="button" class="btn btn-dark" id="jump-analyzer">Test Your Code ↓</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="analyzer" class="section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">01 · LIVE STATIC SCANNER</p>
+          <h2>Anti-Slop Analyzer</h2>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" id="load-slop">Load Slop Fixture</button>
+          <button type="button" class="btn btn-ghost" id="load-craft">Load Craft Fixture</button>
+          <button type="button" class="btn btn-ghost" id="clear-input">Clear</button>
+        </div>
+      </div>
+
+      <div class="analyzer-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="mono">INPUT SNIPPET (HTML / CSS / JS / TSX)</span>
+            <span class="mono" id="char-count">0 chars</span>
+          </div>
+          <textarea id="code-input" spellcheck="false" aria-label="Paste UI code to audit for AI slop" placeholder="Paste code here to audit instantly in your browser..."></textarea>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="mono">AUDIT VERDICT</span>
+            <button type="button" class="btn btn-accent btn-sm" id="copy-share-card">Copy Share Card</button>
+          </div>
+          <div class="verdict-top">
+            <div class="score" id="live-score">100<span>/100</span></div>
+            <div>
+              <div class="grade-pill" id="live-grade">A+</div>
+              <div class="mono subtle" id="live-verdict">CERTIFIED ANTI-SLOP</div>
+            </div>
+          </div>
+          <ul class="findings" id="findings-list" aria-live="polite">
+            <li class="finding-ok">No anti-slop defects detected in current input.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="styles" class="section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">02 · ESCAPE THE STATISTICAL MEAN</p>
+          <h2>10-Style Vertical Slice Matrix</h2>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" id="apply-page-theme">Apply Selected Theme to Page</button>
+          <button type="button" class="btn btn-ghost" id="reset-page-theme">Reset Default</button>
+          <button type="button" class="btn btn-dark" id="copy-style-tokens">Copy tokens.json</button>
+        </div>
+      </div>
+
+      <div class="style-layout">
+        <div class="style-grid" id="style-grid"></div>
+        <div class="panel token-preview">
+          <div class="panel-head">
+            <span class="mono" id="selected-style-name">01 · BRAUN / SWISS</span>
+            <span class="mono">tokens.json</span>
+          </div>
+          <div class="slice-demo" id="slice-demo">
+            <div class="mono subtle" id="demo-anchor">1970s Dieter Rams hardware manual</div>
+            <h3>Release Gate: 100/100</h3>
+            <p>Matte surface contrast, hairline grid, one disciplined accent.</p>
+            <button type="button" class="demo-btn" id="demo-action-btn">Trigger Checkpoint</button>
+          </div>
+          <pre id="token-json-out"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="protocols" class="section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">03 · SINGLE SOURCE OF TRUTH</p>
+          <h2>Unified Protocol Arsenal</h2>
+        </div>
+        <div class="search-wrap">
+          <input type="search" id="protocol-search" placeholder="Search 39 protocols (press /)" aria-label="Search protocols">
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="btn-row" id="origin-filters">
+          <button type="button" class="chip active" data-origin="all">All (39)</button>
+          <button type="button" class="chip" data-origin="anti-slop">Anti-Slop (16)</button>
+          <button type="button" class="chip" data-origin="velocity">Velocity (23)</button>
+        </div>
+        <div class="btn-row" id="phase-filters">
+          <button type="button" class="chip active" data-phase="all">All Phases</button>
+          <button type="button" class="chip" data-phase="kickoff">Kickoff</button>
+          <button type="button" class="chip" data-phase="taste">Taste</button>
+          <button type="button" class="chip" data-phase="swarm">Swarm</button>
+          <button type="button" class="chip" data-phase="engineering">Engineering</button>
+          <button type="button" class="chip" data-phase="gauntlet">Gauntlet</button>
+          <button type="button" class="chip" data-phase="safety">Safety</button>
+        </div>
+      </div>
+
+      <div class="protocol-grid" id="protocol-grid"></div>
+    </section>
+
+    <section id="loop" class="section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">04 · REPEATABLE EXECUTION</p>
+          <h2>The 5-Step Anti-Slop Loop</h2>
+        </div>
+      </div>
+      <ol class="loop-grid">
+        <li>
+          <span class="mono step-num">STEP 01</span>
+          <h3>Anchor &amp; Ban</h3>
+          <p>Set your 5-line Taste Vector, Physical Artifact Anchor, Anti-Cliché Blacklist, <code>tokens.json</code>, and <code>INVARIANTS.md</code>.</p>
+          <button type="button" class="text-btn" data-copy="npx russells-viber init">Copy init →</button>
+        </li>
+        <li>
+          <span class="mono step-num">STEP 02</span>
+          <h3>Greybox Core</h3>
+          <p>Ship the real functional loop first with realistic seed entropy and the Zero-Dead-Click Contract.</p>
+          <button type="button" class="text-btn" data-copy="npx russells-viber prompt greybox-first">Copy prompt →</button>
+        </li>
+        <li>
+          <span class="mono step-num">STEP 03</span>
+          <h3>Build &amp; Torture</h3>
+          <p>Run Build-Run-Inspect, Chaos-Monkey 6-state stress tests, and the drop-in <code>~</code> Dev Tuning Panel.</p>
+          <button type="button" class="text-btn" data-copy="npx russells-viber showroom">Copy showroom →</button>
+        </li>
+        <li>
+          <span class="mono step-num">STEP 04</span>
+          <h3>Subtract &amp; Polish</h3>
+          <p>Cut 30% of visual noise, add 100ms tactile motion, and run a blind 3-Persona Adversarial Council.</p>
+          <button type="button" class="text-btn" data-copy="npx russells-viber council">Copy council →</button>
+        </li>
+        <li>
+          <span class="mono step-num">STEP 05</span>
+          <h3>Checkpoint &amp; Handoff</h3>
+          <p>Tag <code>precook</code> Git anchors, enforce pre-commit secret gates, and emit a crisp <code>HANDOFF.md</code> baton.</p>
+          <button type="button" class="text-btn" data-copy="npx russells-viber handoff">Copy handoff →</button>
+        </li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span class="mono">RUSSELLS-VIBER · MIT LICENSE · ZERO DEPENDENCIES</span>
+      <div class="btn-row">
+        <a href="https://github.com/vamshiganesh/Russells-Viber" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/vamshiganesh/Russells-Viber/blob/main/docs/PROTOCOLS.md" target="_blank" rel="noopener noreferrer">Docs</a>
+        <button type="button" class="text-btn" data-action="top">Back to top ↑</button>
+      </div>
+    </div>
+  </footer>
+
+  <aside class="tuning-panel" id="tuning-panel" hidden aria-label="Dev Tuning Panel">
+    <div class="tuning-head">
+      <span class="mono">■ DEV TUNING [~]</span>
+      <button type="button" class="icon-close" id="close-tuning" aria-label="Close tuning panel">✕</button>
+    </div>
+    <label>Density <span id="val-density">1.00</span><input type="range" id="tune-density" min="0.85" max="1.2" step="0.05" value="1"></label>
+    <label>Radius <span id="val-radius">0px</span><input type="range" id="tune-radius" min="0" max="10" step="1" value="0"></label>
+    <label>Border <span id="val-border">1px</span><input type="range" id="tune-border" min="1" max="3" step="1" value="1"></label>
+    <label>Motion <span id="val-motion">140ms</span><input type="range" id="tune-motion" min="0" max="360" step="20" value="140"></label>
+    <label class="check"><input type="checkbox" id="tune-grid"> Show 80px column grid</label>
+    <button type="button" class="btn btn-accent full" id="copy-tuning-json">Copy Settings as JSON</button>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

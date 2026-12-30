@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run test suite
+        run: npm test
+      - name: Dogfood Anti-Slop audit on site/
+        run: node ./bin/viber.mjs scan ./site --strict --min 95
+      - name: Dogfood Anti-Slop audit on craft-sample
+        run: node ./bin/viber.mjs scan ./examples/slop-to-craft/craft-sample --strict --min 95

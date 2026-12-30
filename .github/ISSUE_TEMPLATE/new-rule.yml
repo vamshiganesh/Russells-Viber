@@ -1,0 +1,24 @@
+name: New Anti-Slop Rule
+description: Propose a deterministic rule for the static scanner.
+labels: ["enhancement", "scanner"]
+body:
+  - type: input
+    id: rule_id
+    attributes:
+      label: Proposed Rule ID & Category
+      placeholder: e.g. SLOP-007 (taste) or CLICK-004 (clicks)
+    validations:
+      required: true
+  - type: textarea
+    id: pattern
+    attributes:
+      label: What AI-slop pattern does it catch?
+      placeholder: Concrete example snippet and why it hurts quality.
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Recommended counter-protocol / fix
+    validations:
+      required: true

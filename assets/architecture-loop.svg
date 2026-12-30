@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 180" width="1200" height="180" role="img" aria-label="5-Step Anti-Slop Production Loop">
+  <rect width="1200" height="180" fill="#141413"/>
+  <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace">
+    <!-- Step 1 -->
+    <rect x="28" y="34" width="208" height="112" fill="#1E1D1B" stroke="#3A3834"/>
+    <text x="44" y="60" fill="#D9481E" font-size="11" font-weight="700">STEP 01</text>
+    <text x="44" y="88" fill="#FAF9F5" font-size="16" font-weight="700">ANCHOR &amp; BAN</text>
+    <text x="44" y="112" fill="#A6A198" font-size="11">tokens.json</text>
+    <text x="44" y="129" fill="#A6A198" font-size="11">INVARIANTS.md</text>
+    <text x="249" y="96" fill="#D9481E" font-size="20" font-weight="700" text-anchor="middle">→</text>
+
+    <!-- Step 2 -->
+    <rect x="262" y="34" width="208" height="112" fill="#1E1D1B" stroke="#3A3834"/>
+    <text x="278" y="60" fill="#D9481E" font-size="11" font-weight="700">STEP 02</text>
+    <text x="278" y="88" fill="#FAF9F5" font-size="16" font-weight="700">GREYBOX CORE</text>
+    <text x="278" y="112" fill="#A6A198" font-size="11">Real seed entropy</text>
+    <text x="278" y="129" fill="#A6A198" font-size="11">Zero dead clicks</text>
+    <text x="483" y="96" fill="#D9481E" font-size="20" font-weight="700" text-anchor="middle">→</text>
+
+    <!-- Step 3 -->
+    <rect x="496" y="34" width="208" height="112" fill="#1E1D1B" stroke="#3A3834"/>
+    <text x="512" y="60" fill="#D9481E" font-size="11" font-weight="700">STEP 03</text>
+    <text x="512" y="88" fill="#FAF9F5" font-size="16" font-weight="700">BUILD &amp; TORTURE</text>
+    <text x="512" y="112" fill="#A6A198" font-size="11">Chaos-Monkey 6-state</text>
+    <text x="512" y="129" fill="#A6A198" font-size="11">~ Dev Tuning Panel</text>
+    <text x="717" y="96" fill="#D9481E" font-size="20" font-weight="700" text-anchor="middle">→</text>
+
+    <!-- Step 4 -->
+    <rect x="730" y="34" width="208" height="112" fill="#1E1D1B" stroke="#3A3834"/>
+    <text x="746" y="60" fill="#D9481E" font-size="11" font-weight="700">STEP 04</text>
+    <text x="746" y="88" fill="#FAF9F5" font-size="16" font-weight="700">SUBTRACT &amp; QA</text>
+    <text x="746" y="112" fill="#A6A198" font-size="11">30% UI subtraction</text>
+    <text x="746" y="129" fill="#A6A198" font-size="11">3-Persona Council</text>
+    <text x="951" y="96" fill="#D9481E" font-size="20" font-weight="700" text-anchor="middle">→</text>
+
+    <!-- Step 5 -->
+    <rect x="964" y="34" width="208" height="112" fill="#1E1D1B" stroke="#1B6B40" stroke-width="2"/>
+    <text x="980" y="60" fill="#3DA66E" font-size="11" font-weight="700">STEP 05</text>
+    <text x="980" y="88" fill="#FAF9F5" font-size="16" font-weight="700">PRECOOK &amp; PASS</text>
+    <text x="980" y="112" fill="#A6A198" font-size="11">viber precook tag</text>
+    <text x="980" y="129" fill="#A6A198" font-size="11">HANDOFF.md baton</text>
+  </g>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="Before and After Anti-Slop Audit Comparison">
+  <rect width="1200" height="280" fill="#FAF9F5"/>
+  <rect width="1200" height="280" fill="none" stroke="#D1CCC1" stroke-width="2"/>
+
+  <!-- Left: Slop Sample -->
+  <rect x="32" y="30" width="520" height="220" fill="#F4F2EC" stroke="#B42318" stroke-width="2"/>
+  <rect x="32" y="30" width="520" height="36" fill="#B42318"/>
+  <text x="50" y="53" fill="#FAF9F5" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12" font-weight="700" letter-spacing="1.2">BEFORE · UNGUARDED VIBE-CODED SLOP</text>
+  <text x="50" y="114" fill="#B42318" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="52" font-weight="700">39</text>
+  <text x="128" y="114" fill="#78746C" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="22">/100 · GRADE F</text>
+  <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12" fill="#141413">
+    <text x="50" y="152">× SLOP-001   Purple/indigo gradient cliché</text>
+    <text x="50" y="174">× SLOP-004   Heavy blur-on-blur glassmorphism</text>
+    <text x="50" y="196">× COPY-001   Lorem Ipsum + “John Doe / Acme Corp”</text>
+    <text x="50" y="218">× CLICK-001  Dead onclick="" &amp; href="#" stubs</text>
+  </g>
+
+  <!-- Arrow -->
+  <text x="600" y="148" text-anchor="middle" fill="#D9481E" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="34" font-weight="700">→</text>
+
+  <!-- Right: Craft Sample -->
+  <rect x="648" y="30" width="520" height="220" fill="#F4F2EC" stroke="#1B6B40" stroke-width="2"/>
+  <rect x="648" y="30" width="520" height="36" fill="#1B6B40"/>
+  <text x="666" y="53" fill="#FAF9F5" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12" font-weight="700" letter-spacing="1.2">AFTER · RUSSELLS-VIBER PROTOCOL</text>
+  <text x="666" y="114" fill="#1B6B40" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="52" font-weight="700">100</text>
+  <text x="774" y="114" fill="#78746C" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="22">/100 · GRADE A+</text>
+  <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12" fill="#141413">
+    <text x="666" y="152">■ TASTE      Matte tokens.json + 1 signal accent</text>
+    <text x="666" y="174">■ COPY       Domain-authentic copy, zero fluff</text>
+    <text x="666" y="196">■ CLICKS     Zero-Dead-Click Contract verified</text>
+    <text x="666" y="218">■ PROTOCOL   goal.md · INVARIANTS.md · precook</text>
+  </g>
+</svg>
