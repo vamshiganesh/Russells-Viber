@@ -64,6 +64,21 @@ test('detects Slop-Slayer security and test-cheating rules', () => {
   assert.ok(testIds.has('POLY-001'));
 });
 
+test('detects Reverse-Turing AI-tell fingerprints', () => {
+  const sample = [
+    '<p>An unexpected error occurred. Please try again.</p>',
+    '<button>Get started today</button>',
+    '<p>Effortlessly manage tasks — let\'s dive in!</p>',
+    '<script>window.alert("done")</script>',
+  ].join('\n');
+
+  const ids = new Set(scanCodeText(sample, 'ui.html').map((f) => f.ruleId));
+  assert.ok(ids.has('TURING-001'));
+  assert.ok(ids.has('TURING-002'));
+  assert.ok(ids.has('TURING-003'));
+  assert.ok(ids.has('TURING-004'));
+});
+
 test('dogfooded slop-sample scores poorly while craft-sample passes >= 95', () => {
   const slop = scanDirectory(path.resolve('examples/slop-to-craft/slop-sample'));
   const craft = scanDirectory(path.resolve('examples/slop-to-craft/craft-sample'));

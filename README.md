@@ -5,7 +5,7 @@
 <p align="center">
   <img src="assets/anti-slop-badge.svg" alt="Anti-Slop Score 100/100 Grade A+">
   <img src="https://img.shields.io/badge/deps-0_runtime-141413?style=flat-square" alt="Zero Dependencies">
-  <img src="https://img.shields.io/badge/protocols-53_unified-D9481E?style=flat-square" alt="53 Unified Protocols">
+  <img src="https://img.shields.io/badge/protocols-57_unified-D9481E?style=flat-square" alt="57 Unified Protocols">
   <img src="https://img.shields.io/badge/license-MIT-575550?style=flat-square" alt="MIT License">
 </p>
 
@@ -14,7 +14,7 @@
 </h3>
 
 <p align="center">
-  <strong>Zero-dependency CLI · Static Anti-Slop &amp; Slop-Slayer Scanner · 6 Universal Agent Adapters · 53 Protocols · Chameleon-UI Playground</strong>
+  <strong>Zero-dependency CLI · Static Anti-Slop, Slop-Slayer &amp; Reverse-Turing Scanner · 6 Agent Adapters · 57 Protocols · Chameleon-UI Playground</strong>
 </p>
 
 ---
@@ -93,20 +93,23 @@ viber init
 
 ---
 
-## CLI Control Plane (12 Short, Ergonomic Commands)
+## CLI Control Plane (15 Short, Ergonomic Commands)
 
 Short commands you type every day. Unhinged codenames you quote in PRs.
 
 | Command | What It Actually Does |
 | :--- | :--- |
 | `viber init` | Bootstraps anchors + compiles rules for all 6 AI agents |
-| `viber scan [dir]` | Static Anti-Slop + **Slop-Slayer** audit (`--strict`, `--min N`, `--card`, `--badge out.svg`, `--json`, `--md`) |
+| `viber scan [dir]` | Anti-Slop + **Slop-Slayer** + **Reverse-Turing** AI-tell audit (`--strict`, `--card`, `--badge`, `--json`, `--md`) |
 | `viber deps [--online]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
+| `viber ghost [dir]` | **Ghost-User Swarm** — 5-persona static UX/a11y heat-map + Playwright synthetic focus-group packet |
+| `viber drill [dir]` | **2AM-Future-You Outage Drill** — 60s debuggability score + optional `--runbook` generator |
+| `viber cut [dir]` | **Anti-Feature Guillotine** — counts interactive controls & nav clutter; pitches a 50% surface cut |
 | `viber precook [name]` | Commits pending work & tags a clean Git checkpoint (`list`, `rollback <tag>`) |
 | `viber notepad [on\|off\|add]` | Hard read-only brainstorm lock + timestamped capture in `.viber/notepad.md` |
 | `viber handoff` | Emits a tight `<400`-word `HANDOFF.md` baton from live Git log, invariants & todos |
 | `viber council [dir]` | Generates a **zero-chat-history** 3-Persona Adversarial Council QA packet |
-| `viber prompt [id\|search]` | Instant lookup across all **53 unified protocols** (Velocity, Anti-Slop, Slop-Slayer, Beyond-Human) |
+| `viber prompt [id\|search]` | Instant lookup across all **57 unified protocols** across 9 phases |
 | `viber showroom` | Drops self-contained `showroom.html` + zero-dep `~` Dev Tuning Panel (`tuning-panel.js`) |
 | `viber styles` | Drops interactive **10-Style Vertical Slice Matrix** with live `tokens.json` export |
 | `viber hook [install\|remove]` | Real Git `pre-commit` gate blocking secret leaks & slop regressions |
@@ -146,7 +149,7 @@ Zero dependencies, zero build step. Open [`site/index.html`](site/index.html) di
 
 ---
 
-## The 53 Unified Protocols (Short IDs, Unhinged Codenames)
+## The 57 Unified Protocols (Short IDs, Unhinged Codenames)
 
 Generated directly from the single source of truth ([`src/protocols/registry.mjs`](src/protocols/registry.mjs)) into [`docs/PROTOCOLS.md`](docs/PROTOCOLS.md):
 
@@ -158,6 +161,7 @@ Generated directly from the single source of truth ([`src/protocols/registry.mjs
 - **06 · Safety, Speed & Handoff (6)** — `Panic-Button-Save-Point`, `Amnesia-Proof-Relay-Baton`, `Marie-Kondo-With-A-Chainsaw` (*Spaghetti-Exorcist*), `RAM-Diet-Exorcism`, `Dont-Fry-My-Laptop`, `Rage-Notes-To-Tickets`
 - **07 · Slop-Slayer Security (6)** — `Operation-No-Sneak-Peek` (*Bouncer-With-Amnesia*), `The-Naked-Key-Sniffer` (*Pants-On-Before-Prod*), `Fake-ID-Registry-Check` (*Slop-Squat Swatter*), `Anti-Bankruptcy-Bouncer` (*Wallet-Bodyguard*), `Trust-Nobody-Not-Even-Yourself` (*Paranoid-Goblin*), `Zero-Ego-2AM-Red-Team-Raid`
 - **08 · Beyond-Human-Dev (5)** — `Gladiator-Thunderdome` (3-stack bake-off), `10000-Monkey-Fuzz-Apocalypse`, `Zero-Downtime-Clone-Rehearsal` (*Time-Travel Migration*), `Jurassic-Park-Code-Archaeologist`, `Polymorphic-Adaptive-UI` (*Chameleon-UI*)
+- **09 · Final-Boss Ship Gates (4)** — `Operation-Synthetic-Focus-Group` (*Ghost-User Swarm* · `viber ghost`), `AI-Tell-Exterminator` (*Reverse-Turing Forensic Audit*), `Operation-Sleep-Deprived-Founder` (*2AM-Future-You Outage Drill* · `viber drill`), `1-Button-Iconic-Rewrite` (*Anti-Feature Guillotine* · `viber cut`)
 
 ### Interactive Playground Upgrades (`site/`)
 - **Live Chameleon-UI Switch** — click `Cockpit Mode` in the header to toggle between Focused Novice spacing and dense Power-User Cockpit mode
@@ -168,7 +172,7 @@ Generated directly from the single source of truth ([`src/protocols/registry.mjs
 ## Repository Hygiene & Testing
 
 ```bash
-npm test                                                       # 11/11 tests pass (CLI, deps, scanner, compiler, site)
+npm test                                                       # 12/12 tests pass (CLI, deps, ghost, drill, cut, scanner, compiler, site)
 node ./bin/viber.mjs scan ./site --strict --min 95             # 100/100 (Grade A+)
 node ./bin/viber.mjs scan ./examples/slop-to-craft/craft-sample --strict --min 95
 ```

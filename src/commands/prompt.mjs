@@ -27,7 +27,9 @@ export function runPrompt(args = {}) {
               ? c.err('SS')
               : p.origin === 'superhuman'
                 ? c.accent('BH')
-                : c.muted('VL');
+                : p.origin === 'final-boss'
+                  ? c.warn('FB')
+                  : c.muted('VL');
         console.log(`    ${originTag}  ${c.bold(padRight(p.id, 26))} ${c.muted(p.codename || p.title)}`);
       }
     }

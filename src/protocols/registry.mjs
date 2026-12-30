@@ -1,5 +1,5 @@
-// Single source of truth for all 53 unified protocols:
-// 23 Velocity + 16 Anti-Slop + 8 Slop-Slayer Security + 6 Beyond-Human-Dev.
+// Single source of truth for all 57 unified protocols:
+// 23 Velocity + 16 Anti-Slop + 9 Slop-Slayer + 5 Beyond-Human-Dev + 4 Final-Boss.
 
 export const PHASES = [
   { id: 'kickoff', label: '01 · Kickoff & Architecture' },
@@ -10,6 +10,7 @@ export const PHASES = [
   { id: 'safety', label: '06 · Safety, Speed & Handoff' },
   { id: 'security', label: '07 · Slop-Slayer Security' },
   { id: 'superhuman', label: '08 · Beyond-Human-Dev' },
+  { id: 'final-boss', label: '09 · Final-Boss Ship Gates' },
 ];
 
 export const PROTOCOLS = [
@@ -504,6 +505,44 @@ export const PROTOCOLS = [
     title: 'The "Chameleon-UI" Protocol',
     when: 'Shipping one domain core with live-switching Novice & Power-User Cockpit views.',
     prompt: 'Stop building one static compromise UI. Architect this app as a Chameleon-UI separating core domain actions from presentation views: support instant live switching between (1) Focused Novice Mode (guided, progressive disclosure), (2) Power-User Cockpit Mode (high density, keyboard-first, bulk actions), and (3) Dynamic Custom Views safely assembled from verified primitives.',
+  },
+
+  // ── 09 · FINAL-BOSS SHIP GATES ───────────────────────────────────────
+  {
+    id: 'ghost-swarm',
+    codename: 'Operation-Synthetic-Focus-Group',
+    phase: 'final-boss',
+    origin: 'final-boss',
+    title: 'The "Ghost-User Swarm"',
+    when: 'Running a 5-persona usability & accessibility audit before real humans see the build.',
+    prompt: 'Launch the Ghost-User Swarm against our live build (or start with `viber ghost`). Spawn 5 independent simulated users with ZERO codebase knowledge: (1) Distracted First-Timer (375px mobile, slow 3G, 10s skim), (2) Impatient Skeptic (never reads instructions, clicks what looks obvious), (3) Keyboard Power User (Tab/Enter/shortcuts only), (4) Screen-Reader User (semantic landmarks, ARIA, focus order), and (5) Chaos Tester (weird inputs, Back mid-flow, reload). Output step-by-step confusion narration and a ranked UX Friction Heat-Map with concrete fixes.',
+  },
+  {
+    id: 'reverse-turing',
+    codename: 'AI-Tell-Exterminator',
+    phase: 'final-boss',
+    origin: 'final-boss',
+    title: 'The "Reverse-Turing Forensic Audit"',
+    when: 'Stripping every subconscious micro-tell that screams "this was vibe-coded."',
+    prompt: 'Run a Reverse-Turing Forensic Audit across the product as a cynical critic trying to prove it was AI-generated. Hunt every visible string, empty state, loading label, error toast, and confirmation dialog for AI tells ("An unexpected error occurred", "No items found", "Get started today", robotic politeness, symmetrical filler layouts). List exact file locations and rewrite each with sharp, domain-specific human craft stating what happened and what to do next.',
+  },
+  {
+    id: 'outage-drill',
+    codename: 'Operation-Sleep-Deprived-Founder',
+    phase: 'final-boss',
+    origin: 'final-boss',
+    title: 'The "2AM-Future-You" Outage Drill',
+    when: 'Ensuring you can debug production failures in 60 seconds with zero memory (run `viber drill`).',
+    prompt: 'Run the 2AM-Future-You Outage Drill. Pretend it is 6 months later, you have zero memory of this chat, and production just broke. Trace 3 realistic failures: (1) third-party API timeout or shape change, (2) partial DB write leaving inconsistent state, (3) background job/webhook crash mid-flight. Kill silent catch blocks, add structured logs with request IDs, add timeouts and a /health check, and write a 1-page RUNBOOK.md with exact triage and rollback steps.',
+  },
+  {
+    id: 'feature-guillotine',
+    codename: '1-Button-Iconic-Rewrite',
+    phase: 'final-boss',
+    origin: 'final-boss',
+    title: 'The "Anti-Feature Guillotine"',
+    when: 'Cutting 50% of bloated controls to make the core magic 10x sharper (run `viber cut`).',
+    prompt: 'Execute the Anti-Feature Guillotine across every screen, nav link, toggle, and step from first open to the core "aha!" moment. Pitch a radical redesign cutting 50% of visible surface: (1) settings replaceable by smart defaults, (2) multi-step flows collapsible into one signature action, and (3) distracting secondary tabs/widgets to cut or hide. Show before-and-after click counts before executing the cut.',
   },
 ];
 

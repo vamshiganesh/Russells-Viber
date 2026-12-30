@@ -84,6 +84,25 @@ test('end-to-end CLI lifecycle in isolated git repo', () => {
     assert.equal(depsRes.status, 0);
     assert.match(depsRes.stdout, /SLOP-SQUAT SWATTER/i);
     assert.match(depsRes.stdout, /Unpinned version/);
+
+    // 8. Final-Boss ship gates: ghost, drill (--runbook), cut
+    fs.writeFileSync(path.join(tmp, 'index.html'), '<html><body><img src="x.png"><button>Go</button><div onclick="x()"></div></body></html>');
+    fs.writeFileSync(path.join(tmp, 'api.js'), 'export async function load() { try { return await fetch("/x"); } catch {} }');
+
+    const ghostRes = runCli(['ghost', tmp], tmp);
+    assert.equal(ghostRes.status, 0);
+    assert.match(ghostRes.stdout, /GHOST-USER SWARM/i);
+    assert.ok(fs.existsSync(path.join(tmp, '.viber/ghost-swarm.md')));
+
+    const drillRes = runCli(['drill', tmp, '--runbook'], tmp);
+    assert.equal(drillRes.status, 0);
+    assert.match(drillRes.stdout, /OUTAGE DRILL/i);
+    assert.ok(fs.existsSync(path.join(tmp, 'RUNBOOK.md')));
+
+    const cutRes = runCli(['cut', tmp], tmp);
+    assert.equal(cutRes.status, 0);
+    assert.match(cutRes.stdout, /GUILLOTINE/i);
+    assert.ok(fs.existsSync(path.join(tmp, '.viber/guillotine-report.md')));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

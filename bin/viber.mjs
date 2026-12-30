@@ -11,6 +11,9 @@ import { runStyles } from '../src/commands/styles.mjs';
 import { runHook } from '../src/commands/hook.mjs';
 import { runDoctor } from '../src/commands/doctor.mjs';
 import { runDeps } from '../src/commands/deps.mjs';
+import { runGhost } from '../src/commands/ghost.mjs';
+import { runDrill } from '../src/commands/drill.mjs';
+import { runCut } from '../src/commands/cut.mjs';
 import { PROTOCOLS } from '../src/protocols/registry.mjs';
 import { c, header } from '../src/core/ui.mjs';
 
@@ -53,13 +56,16 @@ function showHelp() {
   console.log(`    ${c.accent('precook')}   [name] | list | rollback <tag> [--hard]`);
   console.log(`    ${c.accent('notepad')}   [on|off|status|add <note...>]`);
   console.log(`    ${c.accent('handoff')}   [--out HANDOFF.md]`);
-  console.log(`    ${c.accent('prompt')}    [list|search <q>|<id>] [--phase p] [--origin velocity|anti-slop|slop-slayer|superhuman]`);
+  console.log(`    ${c.accent('prompt')}    [list|search <q>|<id>] [--phase p] [--origin velocity|anti-slop|slop-slayer|superhuman|final-boss]`);
   console.log(`    ${c.accent('council')}   [target] [--out .viber/council-packet.md]`);
   console.log(`    ${c.accent('showroom')}  [--out .viber/showroom.html]`);
   console.log(`    ${c.accent('styles')}    [--out .viber/style-matrix.html]`);
   console.log(`    ${c.accent('hook')}      [install|remove|status]`);
   console.log(`    ${c.accent('doctor')}    Verify workspace anchors, git, and lock state`);
-  console.log(`    ${c.accent('deps')}      Slop-Squat Swatter — audit package.json [--online] [--json]\n`);
+  console.log(`    ${c.accent('deps')}      Slop-Squat Swatter — audit package.json [--online] [--json]`);
+  console.log(`    ${c.accent('ghost')}     Ghost-User Swarm — 5-persona UX heat-map + packet [dir] [--json]`);
+  console.log(`    ${c.accent('drill')}     2AM-Future-You Outage Drill [dir] [--runbook] [--force] [--json]`);
+  console.log(`    ${c.accent('cut')}       Anti-Feature Guillotine — UI surface & bloat audit [dir] [--json]\n`);
   console.log(`  ${c.bold('EXAMPLES')}`);
   console.log(`    viber init`);
   console.log(`    viber scan ./src --card --badge anti-slop.svg`);
@@ -129,6 +135,12 @@ async function main() {
       return runDoctor();
     case 'deps':
       return await runDeps({ online: flags.online, json: flags.json });
+    case 'ghost':
+      return runGhost({ target: positional[1], out: flags.out, json: flags.json });
+    case 'drill':
+      return runDrill({ target: positional[1], runbook: flags.runbook, force: flags.force, json: flags.json });
+    case 'cut':
+      return runCut({ target: positional[1], out: flags.out, json: flags.json });
     default:
       console.error(`${c.err('UNKNOWN COMMAND')} "${cmd}". Run: viber --help`);
       return 2;

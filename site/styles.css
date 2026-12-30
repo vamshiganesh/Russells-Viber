@@ -24,6 +24,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
@@ -284,6 +285,7 @@ textarea {
 .proto-tag-vl { color: var(--muted); }
 .proto-tag-ss { color: var(--err); }
 .proto-tag-bh { color: var(--accent); }
+.proto-tag-fb { color: var(--warn); }
 .proto-codename { font: 700 10.5px/1.2 var(--mono); color: var(--accent); }
 
 /* Chameleon-UI: Power-User Cockpit Mode */
