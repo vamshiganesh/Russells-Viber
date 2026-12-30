@@ -5,8 +5,9 @@ import { header, c, bar, padRight } from '../core/ui.mjs';
 
 const CODE_EXTS = new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.py', '.go']);
 
-export function analyzeOutageReadiness(targetDir) {
+export function analyzeOutageReadiness(targetDir, rootDir = findProjectRoot(targetDir)) {
   const abs = path.resolve(targetDir);
+  const root = path.resolve(rootDir);
   const files = walkFiles(abs, { exts: CODE_EXTS });
   const findings = [];
 
@@ -52,8 +53,12 @@ export function analyzeOutageReadiness(targetDir) {
     rawConsoleLogs += consoleMatches.length;
   }
 
-  const hasRunbook = exists(path.join(abs, 'RUNBOOK.md'));
-  const hasTests = exists(path.join(abs, 'test')) || exists(path.join(abs, 'tests'));
+  const hasRunbook = exists(path.join(abs, 'RUNBOOK.md')) || exists(path.join(root, 'RUNBOOK.md'));
+  const hasTests =
+    exists(path.join(abs, 'test')) ||
+    exists(path.join(abs, 'tests')) ||
+    exists(path.join(root, 'test')) ||
+    exists(path.join(root, 'tests'));
 
   let score = 100;
   score -= Math.min(35, silentCatches * 12);
@@ -135,7 +140,7 @@ export function runDrill(args = {}) {
     return 2;
   }
 
-  const report = analyzeOutageReadiness(target);
+  let report = analyzeOutageReadiness(target, rootDir);
 
   if (args.runbook) {
     const rbPath = path.join(rootDir, 'RUNBOOK.md');
@@ -143,6 +148,7 @@ export function runDrill(args = {}) {
     if (!args.json) {
       console.log(`  ${res.status === 'skipped' ? c.muted('SKIP') : c.ok('WROTE')}  ${rbPath}`);
     }
+    report = analyzeOutageReadiness(target, rootDir);
   }
 
   if (args.json) {

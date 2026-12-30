@@ -97,7 +97,14 @@ test('end-to-end CLI lifecycle in isolated git repo', () => {
     const drillRes = runCli(['drill', tmp, '--runbook'], tmp);
     assert.equal(drillRes.status, 0);
     assert.match(drillRes.stdout, /OUTAGE DRILL/i);
+    assert.match(drillRes.stdout, /RUNBOOK\.md\s+PRESENT/);
     assert.ok(fs.existsSync(path.join(tmp, 'RUNBOOK.md')));
+
+    fs.mkdirSync(path.join(tmp, 'sub'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'sub', 'ok.js'), 'export const ok = 1;\n');
+    const subDrill = runCli(['drill', path.join(tmp, 'sub')], tmp);
+    assert.equal(subDrill.status, 0);
+    assert.match(subDrill.stdout, /RUNBOOK\.md\s+PRESENT/);
 
     const cutRes = runCli(['cut', tmp], tmp);
     assert.equal(cutRes.status, 0);
