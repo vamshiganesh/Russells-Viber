@@ -20,8 +20,15 @@ export function runPrompt(args = {}) {
       if (group.length === 0) continue;
       console.log(`\n  ${c.accent(phase.label)}`);
       for (const p of group) {
-        const originTag = p.origin === 'anti-slop' ? c.ok('AS') : c.muted('VL');
-        console.log(`    ${originTag}  ${c.bold(padRight(p.id, 26))} ${c.muted(p.title)}`);
+        const originTag =
+          p.origin === 'anti-slop'
+            ? c.ok('AS')
+            : p.origin === 'slop-slayer'
+              ? c.err('SS')
+              : p.origin === 'superhuman'
+                ? c.accent('BH')
+                : c.muted('VL');
+        console.log(`    ${originTag}  ${c.bold(padRight(p.id, 26))} ${c.muted(p.codename || p.title)}`);
       }
     }
     console.log(`\n  ${c.muted('Usage: viber prompt <id>  ·  viber prompt search <keyword>')}\n`);
@@ -32,7 +39,7 @@ export function runPrompt(args = {}) {
     const matches = searchProtocols(args.term || '');
     console.log(header('Protocol Search', `${matches.length} match(es)`));
     for (const p of matches) {
-      console.log(`  ${c.accent('■')} ${c.bold(p.id)} — ${p.title}`);
+      console.log(`  ${c.accent('■')} ${c.bold(p.id)} ${c.muted(`[${p.codename || p.origin}]`)} — ${p.title}`);
       console.log(`    ${c.muted(p.when)}`);
     }
     console.log('');
@@ -50,7 +57,7 @@ export function runPrompt(args = {}) {
     return 0;
   }
 
-  console.log(header(found.title, `${found.id} · ${found.origin}`));
+  console.log(header(found.title, `${found.id} · ${found.codename || found.origin}`));
   console.log(`  ${c.muted('WHEN:')} ${found.when}\n`);
   console.log(`${found.prompt}\n`);
   return 0;

@@ -6,7 +6,7 @@ import { maskSecret } from './ui.mjs';
 const CODE_EXTS = new Set([
   '.html', '.htm', '.css', '.scss', '.sass', '.less',
   '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx',
-  '.vue', '.svelte', '.astro', '.json', '.md',
+  '.vue', '.svelte', '.astro', '.json', '.md', '.py', '.sql',
 ]);
 
 const UI_EXTS = new Set(['.html', '.htm', '.css', '.scss', '.sass', '.less', '.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.astro', '.mjs']);
@@ -17,35 +17,35 @@ const HEX_RX = /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g;
 const SECRET_RULES = [
   {
     id: 'SEC-001',
-    title: 'Hardcoded OpenAI-style API key',
+    title: '[Pants-On-Before-Prod] Hardcoded OpenAI-style API key',
     rx: new RegExp('\\bsk-' + '(?:proj-)?[A-Za-z0-9_-]{20,}\\b'),
     severity: 'critical',
     penalty: 15,
   },
   {
     id: 'SEC-002',
-    title: 'Hardcoded AWS access key ID',
+    title: '[Pants-On-Before-Prod] Hardcoded AWS access key ID',
     rx: new RegExp('\\bAKIA' + '[0-9A-Z]{16}\\b'),
     severity: 'critical',
     penalty: 15,
   },
   {
     id: 'SEC-003',
-    title: 'Hardcoded GitHub personal access token',
+    title: '[Pants-On-Before-Prod] Hardcoded GitHub personal access token',
     rx: new RegExp('\\bgh' + '[pousr]_[A-Za-z0-9]{20,}\\b'),
     severity: 'critical',
     penalty: 15,
   },
   {
     id: 'SEC-004',
-    title: 'Hardcoded private key block',
+    title: '[Pants-On-Before-Prod] Hardcoded private key block',
     rx: new RegExp('-----BEGIN ' + '(?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
     severity: 'critical',
     penalty: 15,
   },
   {
     id: 'SEC-005',
-    title: 'Hardcoded credential assignment',
+    title: '[Pants-On-Before-Prod] Hardcoded credential assignment',
     rx: /(?:api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token)\s*[:=]\s*['"][A-Za-z0-9_\-./+=]{16,}['"]/i,
     severity: 'critical',
     penalty: 12,
@@ -182,6 +182,56 @@ const TEXT_RULES = [
     hint: 'Fix the underlying type boundary instead of silencing the compiler.',
     exts: new Set(['.ts', '.tsx']),
     rx: /@ts-(?:ignore|nocheck)\b/,
+  },
+  {
+    id: 'GOBLIN-001',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 10,
+    title: '[Paranoid-Goblin] Dynamic code execution (eval / new Function)',
+    hint: 'Ban eval() and new Function(); parse structured data with JSON.parse or safe evaluators.',
+    exts: new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx']),
+    rx: /\b(?:eval\s*\(|new\s+Function\s*\()/,
+  },
+  {
+    id: 'GOBLIN-002',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 8,
+    title: '[Paranoid-Goblin] Unsafe HTML sink (dangerouslySetInnerHTML)',
+    hint: 'Escape or sanitize untrusted HTML strictly before rendering.',
+    exts: new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte']),
+    rx: /dangerouslySetInnerHTML\b/,
+  },
+  {
+    id: 'GOBLIN-003',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 10,
+    title: '[Paranoid-Goblin] Unsafe Python pickle deserialization',
+    hint: 'Never unpickle untrusted bytes; use JSON or strictly validated schemas.',
+    exts: new Set(['.py']),
+    rx: /\bpickle\.loads?\s*\(/,
+  },
+  {
+    id: 'AMNESIA-001',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 10,
+    title: '[Bouncer-With-Amnesia] Permissive RLS policy (USING true)',
+    hint: 'Default-deny Row-Level Security and bind explicit owner_id = auth.uid() checks.',
+    exts: new Set(['.sql']),
+    rx: /USING\s*\(\s*true\s*\)/i,
+  },
+  {
+    id: 'POLY-001',
+    category: 'hygiene',
+    severity: 'medium',
+    penalty: 4,
+    title: '[Polygraph-Test] Skipped or neutered test assertion',
+    hint: 'Never skip or weaken failing tests to manufacture green checkmarks.',
+    exts: new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx']),
+    rx: /\b(?:it\.skip|test\.skip|describe\.skip|xit|xdescribe)\s*\(/,
   },
 ];
 
@@ -324,12 +374,12 @@ export function scanDirectory(targetDir, { checkProtocol = null, maxFileLines = 
 
     if (lines.length > maxFileLines) {
       findings.push({
-        ruleId: 'HYG-003',
+        ruleId: 'CHAINSAW-001',
         category: 'hygiene',
         severity: 'low',
         penalty: 3,
-        title: `Oversized file (${lines.length} lines)`,
-        hint: 'Split into focused modules under component swarm boundaries.',
+        title: `[Marie-Kondo-With-A-Chainsaw] God file (${lines.length} lines)`,
+        hint: 'Split oversized files into focused single-responsibility modules.',
         file: rel,
         line: 1,
         excerpt: `${lines.length} lines > ${maxFileLines} budget`,

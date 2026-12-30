@@ -47,6 +47,23 @@ test('respects viber-ignore directive', () => {
   assert.equal(findings.length, 0);
 });
 
+test('detects Slop-Slayer security and test-cheating rules', () => {
+  const jsIds = new Set(
+    scanCodeText('const x = eval("1+1");\nconst h = { dangerouslySetInnerHTML: {} };', 'app.jsx').map((f) => f.ruleId),
+  );
+  assert.ok(jsIds.has('GOBLIN-001'));
+  assert.ok(jsIds.has('GOBLIN-002'));
+
+  const pyIds = new Set(scanCodeText('data = pickle.loads(raw)', 'loader.py').map((f) => f.ruleId));
+  assert.ok(pyIds.has('GOBLIN-003'));
+
+  const sqlIds = new Set(scanCodeText('CREATE POLICY open_all ON items USING (true);', 'schema.sql').map((f) => f.ruleId));
+  assert.ok(sqlIds.has('AMNESIA-001'));
+
+  const testIds = new Set(scanCodeText('test.skip("broken check", () => {});', 'app.test.mjs').map((f) => f.ruleId));
+  assert.ok(testIds.has('POLY-001'));
+});
+
 test('dogfooded slop-sample scores poorly while craft-sample passes >= 95', () => {
   const slop = scanDirectory(path.resolve('examples/slop-to-craft/slop-sample'));
   const craft = scanDirectory(path.resolve('examples/slop-to-craft/craft-sample'));

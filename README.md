@@ -5,7 +5,7 @@
 <p align="center">
   <img src="assets/anti-slop-badge.svg" alt="Anti-Slop Score 100/100 Grade A+">
   <img src="https://img.shields.io/badge/deps-0_runtime-141413?style=flat-square" alt="Zero Dependencies">
-  <img src="https://img.shields.io/badge/protocols-39_unified-D9481E?style=flat-square" alt="39 Unified Protocols">
+  <img src="https://img.shields.io/badge/protocols-53_unified-D9481E?style=flat-square" alt="53 Unified Protocols">
   <img src="https://img.shields.io/badge/license-MIT-575550?style=flat-square" alt="MIT License">
 </p>
 
@@ -14,7 +14,7 @@
 </h3>
 
 <p align="center">
-  <strong>Zero-dependency CLI · Static Anti-Slop Scanner · 6 Universal Agent Adapters · 39 Protocols · Live Playground</strong>
+  <strong>Zero-dependency CLI · Static Anti-Slop &amp; Slop-Slayer Scanner · 6 Universal Agent Adapters · 53 Protocols · Chameleon-UI Playground</strong>
 </p>
 
 ---
@@ -93,17 +93,20 @@ viber init
 
 ---
 
-## CLI Control Plane (11 Working Commands)
+## CLI Control Plane (12 Short, Ergonomic Commands)
+
+Short commands you type every day. Unhinged codenames you quote in PRs.
 
 | Command | What It Actually Does |
 | :--- | :--- |
 | `viber init` | Bootstraps anchors + compiles rules for all 6 AI agents |
-| `viber scan [dir]` | Real static Anti-Slop audit (`--strict`, `--min N`, `--card`, `--badge out.svg`, `--json`, `--md`) |
+| `viber scan [dir]` | Static Anti-Slop + **Slop-Slayer** audit (`--strict`, `--min N`, `--card`, `--badge out.svg`, `--json`, `--md`) |
+| `viber deps [--online]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
 | `viber precook [name]` | Commits pending work & tags a clean Git checkpoint (`list`, `rollback <tag>`) |
 | `viber notepad [on\|off\|add]` | Hard read-only brainstorm lock + timestamped capture in `.viber/notepad.md` |
 | `viber handoff` | Emits a tight `<400`-word `HANDOFF.md` baton from live Git log, invariants & todos |
 | `viber council [dir]` | Generates a **zero-chat-history** 3-Persona Adversarial Council QA packet |
-| `viber prompt [id\|search]` | Instant lookup across all **39 unified protocols** (16 Anti-Slop + 23 Velocity) |
+| `viber prompt [id\|search]` | Instant lookup across all **53 unified protocols** (Velocity, Anti-Slop, Slop-Slayer, Beyond-Human) |
 | `viber showroom` | Drops self-contained `showroom.html` + zero-dep `~` Dev Tuning Panel (`tuning-panel.js`) |
 | `viber styles` | Drops interactive **10-Style Vertical Slice Matrix** with live `tokens.json` export |
 | `viber hook [install\|remove]` | Real Git `pre-commit` gate blocking secret leaks & slop regressions |
@@ -143,23 +146,29 @@ Zero dependencies, zero build step. Open [`site/index.html`](site/index.html) di
 
 ---
 
-## The 39 Unified Protocols
+## The 53 Unified Protocols (Short IDs, Unhinged Codenames)
 
 Generated directly from the single source of truth ([`src/protocols/registry.mjs`](src/protocols/registry.mjs)) into [`docs/PROTOCOLS.md`](docs/PROTOCOLS.md):
 
-- **01 · Kickoff & Architecture (6)** — Master Orchestrator, Greybox First, Memory Anchor, Big Yap Decomposer, 5-Line Taste Vector, 30-Day Pre-Mortem
-- **02 · Anti-Slop Taste & Design (8)** — Anti-Cliché Blacklist, Physical Artifact Anchor, Tokens-Before-Pixels, 10-Style Matrix, Permanent Style Lock, 30% UI Subtraction, 100ms Tactile Feel, A/B Asset Picker
-- **03 · Parallel Execution & Swarm (6)** — Component Swarm, Bottleneck Killer, Live Showroom, Passive Notepad Mode, `~` Dev Tuning Panel, Additive-Only Rule
-- **04 · Engineering Depth & State (6)** — Zero-Dead-Click Contract, Realistic Seed-Data Law, Living Invariants Bible, Surgical Blast-Radius Diff, Late-State Emulator, Token-ROI Audit
-- **05 · Gauntlet QA & Council (8)** — Fresh-Agent Blind Gauntlet, 3-Persona Adversarial Council, Anti-Sycophancy Brutal Audit, Chaos-Monkey 6-State Torture, Build-Run-Inspect, Self-Diagnosis, Competitive Benchmark, Cross-Project Blind-Spot Audit
-- **06 · Safety, Speed & Handoff (5)** — Precook Git Checkpoint, Baton-Handoff Reset, Performance & Bloat Purge, Hardware & Privacy Guardrail, Walkthrough Bug Triage
+- **01 · Kickoff & Architecture (6)** — `Air-Traffic-Control`, `Operation Ugly-Box-First`, `Goldfish-Brain-Cure`, `Yap-To-Blueprint-Shredder`, `Vibe-Compass-Calibration`, `Time-Machine-Autopsy`
+- **02 · Anti-Slop Taste & Design (8)** — `Purple-Gradient-Restraining-Order`, `Steal-From-Dieter-Rams`, `Hex-Code-Prison`, `Style-Speed-Dating`, `Put-A-Ring-On-The-CSS`, `The-30%-Noise-Guillotine`, `Crispy-Click-Juice`, `Four-Way-Taste-Off`
+- **03 · Parallel Execution & Swarm (6)** — `Zerg-Rush-With-Borders`, `Stop-Polishing-The-Doorknob`, `The-IKEA-Component-Mall`, `Hands-Off-The-Keyboard`, `God-Mode-Slider-Box`, `Dont-Delete-My-Good-Stuff`
+- **04 · Engineering Depth & State (7)** — `No-Cardboard-Buttons`, `Ban-John-Doe-Forever`, `Stone-Tablet-Laws`, `Scalpel-Not-Dynamite`, `Anti-Wall-Of-Diff` (*Bite-Sized-Nugget*), `Boss-Fight-Warp-Pipe`, `Quit-Polishing-The-Login`
+- **05 · Gauntlet QA & Council (9)** — `Zero-Mercy-Blind-Gauntlet`, `Three-Haters-In-A-Room`, `Drop-The-Glazing-Audit`, `Six-State-Torture-Chamber`, `No-Lying-To-Mom` (*Polygraph-Test*), `Prove-It-Or-Shut-Up`, `Use-Your-Eyeballs-Pass`, `Were-Getting-Mogged-Diff`, `Groundhog-Day-Detector`
+- **06 · Safety, Speed & Handoff (6)** — `Panic-Button-Save-Point`, `Amnesia-Proof-Relay-Baton`, `Marie-Kondo-With-A-Chainsaw` (*Spaghetti-Exorcist*), `RAM-Diet-Exorcism`, `Dont-Fry-My-Laptop`, `Rage-Notes-To-Tickets`
+- **07 · Slop-Slayer Security (6)** — `Operation-No-Sneak-Peek` (*Bouncer-With-Amnesia*), `The-Naked-Key-Sniffer` (*Pants-On-Before-Prod*), `Fake-ID-Registry-Check` (*Slop-Squat Swatter*), `Anti-Bankruptcy-Bouncer` (*Wallet-Bodyguard*), `Trust-Nobody-Not-Even-Yourself` (*Paranoid-Goblin*), `Zero-Ego-2AM-Red-Team-Raid`
+- **08 · Beyond-Human-Dev (5)** — `Gladiator-Thunderdome` (3-stack bake-off), `10000-Monkey-Fuzz-Apocalypse`, `Zero-Downtime-Clone-Rehearsal` (*Time-Travel Migration*), `Jurassic-Park-Code-Archaeologist`, `Polymorphic-Adaptive-UI` (*Chameleon-UI*)
+
+### Interactive Playground Upgrades (`site/`)
+- **Live Chameleon-UI Switch** — click `Cockpit Mode` in the header to toggle between Focused Novice spacing and dense Power-User Cockpit mode
+- **Slop-Slayer Live Rules** — catches `eval()` / `dangerouslySetInnerHTML` (`Paranoid-Goblin`), `USING (true)` RLS (`Bouncer-With-Amnesia`), and `test.skip()` (`Polygraph-Test`) right in your browser
 
 ---
 
 ## Repository Hygiene & Testing
 
 ```bash
-npm test                                                       # 10/10 tests pass (CLI, scanner, compiler, site)
+npm test                                                       # 11/11 tests pass (CLI, deps, scanner, compiler, site)
 node ./bin/viber.mjs scan ./site --strict --min 95             # 100/100 (Grade A+)
 node ./bin/viber.mjs scan ./examples/slop-to-craft/craft-sample --strict --min 95
 ```

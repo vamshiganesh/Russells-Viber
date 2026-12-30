@@ -2,11 +2,11 @@
 
 `Russells-Viber` is structured as a zero-dependency Node.js (>=20) ESM CLI with three clean boundaries:
 
-1. **Canonical Protocol Registry (`src/protocols/registry.mjs`)** — Single source of truth for all 39 protocols across 6 phases (`kickoff`, `taste`, `swarm`, `engineering`, `gauntlet`, `safety`).
+1. **Canonical Protocol Registry (`src/protocols/registry.mjs`)** — Single source of truth for all 53 protocols across 8 phases (`kickoff`, `taste`, `swarm`, `engineering`, `gauntlet`, `safety`, `security`, `superhuman`), pairing short CLI IDs with memorable codenames.
 2. **Deterministic Core Engine (`src/core/`)** — Static Anti-Slop Scanner (`scanner.mjs`), safe atomic file utilities (`fs-utils.mjs`), Git checkpoint/rollback helpers (`git.mjs`), workspace lock state (`config.mjs`), and industrial ANSI formatter (`ui.mjs`).
 3. **Distribution Surfaces**
    - `src/protocols/compiler.mjs` — Compiles the canonical rules into native configs for Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI / Antigravity, and Windsurf.
-   - `src/commands/` — 11 focused CLI commands (`init`, `scan`, `precook`, `notepad`, `handoff`, `prompt`, `council`, `showroom`, `styles`, `hook`, `doctor`).
+   - `src/commands/` — 12 focused CLI commands (`init`, `scan`, `deps`, `precook`, `notepad`, `handoff`, `prompt`, `council`, `showroom`, `styles`, `hook`, `doctor`).
    - `src/templates/` — Zero-dependency HTML/JS artifacts (`showroom.html`, `style-matrix.html`, `tuning-panel.js`).
    - `site/` — GitHub Pages ready interactive playground passing our own strict Anti-Slop audit.
 

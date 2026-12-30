@@ -67,11 +67,23 @@ test('end-to-end CLI lifecycle in isolated git repo', () => {
     assert.match(runCli(['hook', 'status'], tmp).stdout, /INSTALLED/);
     assert.equal(runCli(['hook', 'remove'], tmp).status, 0);
 
-    // 7. Doctor & prompt lookup
+    // 7. Doctor, deps (Slop-Squat Swatter) & prompt lookup
     const docRes = runCli(['doctor'], tmp);
     assert.equal(docRes.status, 0);
     assert.match(docRes.stdout, /8\/8/);
     assert.match(runCli(['prompt', 'anti-cliche-blacklist'], tmp).stdout, /Anti-Cliché Blacklist/);
+    assert.match(runCli(['prompt', 'bouncer-amnesia'], tmp).stdout, /Operation-No-Sneak-Peek/);
+    assert.match(runCli(['prompt', 'thunderdome'], tmp).stdout, /Gladiator-Thunderdome/);
+
+    fs.writeFileSync(path.join(tmp, 'package.json'), JSON.stringify({
+      name: 'demo-app',
+      dependencies: { 'fake-hallucinated-pkg': '*' },
+      scripts: { postinstall: 'echo hi' },
+    }));
+    const depsRes = runCli(['deps'], tmp);
+    assert.equal(depsRes.status, 0);
+    assert.match(depsRes.stdout, /SLOP-SQUAT SWATTER/i);
+    assert.match(depsRes.stdout, /Unpinned version/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

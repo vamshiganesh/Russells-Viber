@@ -1,5 +1,5 @@
-// Single source of truth for all 38 unified protocols:
-// 22 High-Velocity Execution Protocols + 16 Anti-Slop Manifesto Protocols.
+// Single source of truth for all 53 unified protocols:
+// 23 Velocity + 16 Anti-Slop + 8 Slop-Slayer Security + 6 Beyond-Human-Dev.
 
 export const PHASES = [
   { id: 'kickoff', label: '01 · Kickoff & Architecture' },
@@ -8,12 +8,15 @@ export const PHASES = [
   { id: 'engineering', label: '04 · Engineering Depth & State' },
   { id: 'gauntlet', label: '05 · Gauntlet QA & Council' },
   { id: 'safety', label: '06 · Safety, Speed & Handoff' },
+  { id: 'security', label: '07 · Slop-Slayer Security' },
+  { id: 'superhuman', label: '08 · Beyond-Human-Dev' },
 ];
 
 export const PROTOCOLS = [
   // ── 01 · KICKOFF & ARCHITECTURE ──────────────────────────────────────
   {
     id: 'master-orchestrator',
+    codename: 'Air-Traffic-Control',
     phase: 'kickoff',
     origin: 'velocity',
     title: 'The Master Orchestrator Kickoff',
@@ -22,6 +25,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'greybox-first',
+    codename: 'Operation Ugly-Box-First',
     phase: 'kickoff',
     origin: 'velocity',
     title: 'Greybox First, Ban Cosmetics',
@@ -30,6 +34,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'memory-anchor',
+    codename: 'Goldfish-Brain-Cure',
     phase: 'kickoff',
     origin: 'velocity',
     title: 'Context-Window Memory Anchor',
@@ -38,6 +43,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'big-yap',
+    codename: 'Yap-To-Blueprint-Shredder',
     phase: 'kickoff',
     origin: 'velocity',
     title: 'The "Big Yap" Spec Decomposer',
@@ -46,6 +52,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'taste-vector',
+    codename: 'Vibe-Compass-Calibration',
     phase: 'kickoff',
     origin: 'anti-slop',
     title: '5-Line Taste Calibration Vector',
@@ -54,6 +61,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'pre-mortem',
+    codename: 'Time-Machine-Autopsy',
     phase: 'kickoff',
     origin: 'anti-slop',
     title: '30-Day Pre-Mortem',
@@ -64,6 +72,7 @@ export const PROTOCOLS = [
   // ── 02 · ANTI-SLOP TASTE & DESIGN ────────────────────────────────────
   {
     id: 'anti-cliche-blacklist',
+    codename: 'Purple-Gradient-Restraining-Order',
     phase: 'taste',
     origin: 'anti-slop',
     title: 'Anti-Cliché Blacklist',
@@ -72,6 +81,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'physical-artifact-anchor',
+    codename: 'Steal-From-Dieter-Rams',
     phase: 'taste',
     origin: 'anti-slop',
     title: 'Physical Artifact Anchor',
@@ -80,6 +90,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'tokens-before-pixels',
+    codename: 'Hex-Code-Prison',
     phase: 'taste',
     origin: 'anti-slop',
     title: 'Design-System-Before-Pixels Contract',
@@ -88,6 +99,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'ten-style-matrix',
+    codename: 'Style-Speed-Dating',
     phase: 'taste',
     origin: 'velocity',
     title: '10-Style Vertical Slice Matrix',
@@ -96,6 +108,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'permanent-style-lock',
+    codename: 'Put-A-Ring-On-The-CSS',
     phase: 'taste',
     origin: 'velocity',
     title: 'Permanent Style Lock',
@@ -104,6 +117,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'ui-subtraction',
+    codename: 'The-30%-Noise-Guillotine',
     phase: 'taste',
     origin: 'anti-slop',
     title: '30% UI Subtraction Pass',
@@ -112,6 +126,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'tactile-feel-100ms',
+    codename: 'Crispy-Click-Juice',
     phase: 'taste',
     origin: 'anti-slop',
     title: '100ms Tactile Feel & Motion Pass',
@@ -120,6 +135,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'ab-asset-picker',
+    codename: 'Four-Way-Taste-Off',
     phase: 'taste',
     origin: 'velocity',
     title: 'Side-by-Side A/B Asset Picker',
@@ -130,6 +146,7 @@ export const PROTOCOLS = [
   // ── 03 · PARALLEL EXECUTION & SWARM ──────────────────────────────────
   {
     id: 'component-swarm',
+    codename: 'Zerg-Rush-With-Borders',
     phase: 'swarm',
     origin: 'velocity',
     title: 'Component Swarm Directive',
@@ -138,6 +155,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'bottleneck-killer',
+    codename: 'Stop-Polishing-The-Doorknob',
     phase: 'swarm',
     origin: 'velocity',
     title: 'The Bottleneck Killer',
@@ -146,6 +164,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'showroom-view',
+    codename: 'The-IKEA-Component-Mall',
     phase: 'swarm',
     origin: 'velocity',
     title: 'Live Showroom View',
@@ -154,6 +173,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'notepad-mode',
+    codename: 'Hands-Off-The-Keyboard',
     phase: 'swarm',
     origin: 'velocity',
     title: 'Passive Notepad Mode',
@@ -162,6 +182,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'dev-tuning-panel',
+    codename: 'God-Mode-Slider-Box',
     phase: 'swarm',
     origin: 'velocity',
     title: 'Interactive ~ Dev Tuning Panel',
@@ -170,6 +191,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'additive-only',
+    codename: 'Dont-Delete-My-Good-Stuff',
     phase: 'swarm',
     origin: 'velocity',
     title: 'Additive-Only Upgrade Rule',
@@ -180,6 +202,7 @@ export const PROTOCOLS = [
   // ── 04 · ENGINEERING DEPTH & STATE ───────────────────────────────────
   {
     id: 'zero-dead-click',
+    codename: 'No-Cardboard-Buttons',
     phase: 'engineering',
     origin: 'anti-slop',
     title: 'Zero-Dead-Click Contract',
@@ -188,6 +211,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'realistic-seed-data',
+    codename: 'Ban-John-Doe-Forever',
     phase: 'engineering',
     origin: 'anti-slop',
     title: 'Realistic Seed-Data Law',
@@ -196,6 +220,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'living-invariants',
+    codename: 'Stone-Tablet-Laws',
     phase: 'engineering',
     origin: 'anti-slop',
     title: 'Living Invariants Bible',
@@ -204,6 +229,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'blast-radius-diff',
+    codename: 'Scalpel-Not-Dynamite',
     phase: 'engineering',
     origin: 'anti-slop',
     title: 'Surgical Diff & Blast-Radius Plan',
@@ -211,7 +237,17 @@ export const PROTOCOLS = [
     prompt: 'Before modifying code, output a 3-part Blast-Radius Plan: (1) exact files and functions you will touch, (2) adjacent features or state that could be affected, and (3) exact test/check you will run to prove no regression occurred. Make the smallest surgical edit possible.',
   },
   {
+    id: 'bite-sized-nugget',
+    codename: 'Anti-Wall-Of-Diff',
+    phase: 'engineering',
+    origin: 'slop-slayer',
+    title: 'The "Bite-Sized-Nugget" Commit Rule',
+    when: 'Destroying unreviewable 4,000-line mega-PRs where subtle bugs hide.',
+    prompt: 'Enforce the Bite-Sized-Nugget Rule: break this work into atomic, single-concern commits capped at roughly 250 lines changed per step. After each slice, output a 3-bullet summary covering: (1) what changed, (2) what risk or edge case it touches, and (3) how it was verified—then pause for a quick check before stacking the next slice.',
+  },
+  {
     id: 'late-state-emulator',
+    codename: 'Boss-Fight-Warp-Pipe',
     phase: 'engineering',
     origin: 'velocity',
     title: 'Late-State / Edge-Case Emulator',
@@ -220,6 +256,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'token-roi-audit',
+    codename: 'Quit-Polishing-The-Login',
     phase: 'engineering',
     origin: 'anti-slop',
     title: 'Token-ROI Audit',
@@ -230,6 +267,7 @@ export const PROTOCOLS = [
   // ── 05 · GAUNTLET QA & COUNCIL ───────────────────────────────────────
   {
     id: 'gauntlet-loop',
+    codename: 'Zero-Mercy-Blind-Gauntlet',
     phase: 'gauntlet',
     origin: 'velocity',
     title: 'Fresh-Agent Blind QA ("Gauntlet Loop")',
@@ -238,6 +276,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'adversarial-council',
+    codename: 'Three-Haters-In-A-Room',
     phase: 'gauntlet',
     origin: 'anti-slop',
     title: '3-Persona Adversarial Council',
@@ -246,6 +285,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'anti-sycophancy',
+    codename: 'Drop-The-Glazing-Audit',
     phase: 'gauntlet',
     origin: 'velocity',
     title: 'Anti-Sycophancy Brutal Audit',
@@ -254,6 +294,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'chaos-monkey',
+    codename: 'Six-State-Torture-Chamber',
     phase: 'gauntlet',
     origin: 'anti-slop',
     title: 'Chaos-Monkey 6-State Torture Pass',
@@ -261,7 +302,17 @@ export const PROTOCOLS = [
     prompt: 'Switch into Chaos-Monkey QA mode. Torture every flow against 6 hostile conditions: (1) empty state, (2) 5,000-item overflow, (3) 120-character unbroken strings and Unicode, (4) rapid double-click submit, (5) offline/failed network, and (6) 375px narrow mobile viewport. Fix every crash, unhandled promise, or layout collapse.',
   },
   {
+    id: 'polygraph-test',
+    codename: 'No-Lying-To-Mom',
+    phase: 'gauntlet',
+    origin: 'slop-slayer',
+    title: 'The "Polygraph-Test" Protocol',
+    when: 'Stopping AI from weakening/deleting failing tests to fake a green checkmark.',
+    prompt: 'Operate under the Polygraph-Test Protocol: existing test assertions are LOCKED—do not delete, skip, or loosen a failing test to make it pass. After fixing a bug, run a quick Mutation Check: temporarily break the fix on purpose to prove the new test actually turns RED, then restore the fix and prove it turns GREEN. Report exact test output, never assumptions.',
+  },
+  {
     id: 'closed-loop-inspect',
+    codename: 'Prove-It-Or-Shut-Up',
     phase: 'gauntlet',
     origin: 'anti-slop',
     title: 'Closed-Loop Build-Run-Inspect',
@@ -270,6 +321,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'self-diagnosis',
+    codename: 'Use-Your-Eyeballs-Pass',
     phase: 'gauntlet',
     origin: 'velocity',
     title: '"Look at Your Own Output" Self-Diagnosis',
@@ -278,6 +330,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'competitive-benchmark',
+    codename: 'Were-Getting-Mogged-Diff',
     phase: 'gauntlet',
     origin: 'velocity',
     title: 'Competitive Benchmark ("Getting Mogged")',
@@ -286,6 +339,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'blind-spot-audit',
+    codename: 'Groundhog-Day-Detector',
     phase: 'gauntlet',
     origin: 'velocity',
     title: 'Cross-Project Blind-Spot Audit',
@@ -296,6 +350,7 @@ export const PROTOCOLS = [
   // ── 06 · SAFETY, SPEED & HANDOFF ─────────────────────────────────────
   {
     id: 'precook-checkpoint',
+    codename: 'Panic-Button-Save-Point',
     phase: 'safety',
     origin: 'velocity',
     title: 'Precook Git Checkpoint',
@@ -304,6 +359,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'baton-handoff',
+    codename: 'Amnesia-Proof-Relay-Baton',
     phase: 'safety',
     origin: 'anti-slop',
     title: 'Baton-Handoff Session Reset',
@@ -311,7 +367,17 @@ export const PROTOCOLS = [
     prompt: 'Write a crisp HANDOFF.md (under 400 words) designed to boot a brand-new AI session with zero momentum loss: (1) current working state and file map, (2) active architectural invariants, (3) known landmines to avoid, and (4) the exact next 3 priorities. Exclude trial-and-error history.',
   },
   {
+    id: 'spaghetti-exorcist',
+    codename: 'Marie-Kondo-With-A-Chainsaw',
+    phase: 'safety',
+    origin: 'slop-slayer',
+    title: 'The "Marie-Kondo-With-A-Chainsaw" Pass',
+    when: 'Curing the Vibe-Coding Hangover: god files, duplicated helpers, dead imports.',
+    prompt: 'Pause new features and run a Marie-Kondo-With-A-Chainsaw refactor: (1) split any file exceeding 250 lines into clean, single-responsibility modules; (2) merge duplicated business logic into shared utilities; (3) delete dead code, unused imports, and orphaned files; and (4) update ADR.md in plain English explaining why each core module exists.',
+  },
+  {
     id: 'perf-bloat-purge',
+    codename: 'RAM-Diet-Exorcism',
     phase: 'safety',
     origin: 'velocity',
     title: 'Emergency Performance & Bloat Purge',
@@ -320,6 +386,7 @@ export const PROTOCOLS = [
   },
   {
     id: 'hardware-privacy-guardrail',
+    codename: 'Dont-Fry-My-Laptop',
     phase: 'safety',
     origin: 'velocity',
     title: 'Hardware & Privacy Guardrail',
@@ -328,11 +395,115 @@ export const PROTOCOLS = [
   },
   {
     id: 'walkthrough-triage',
+    codename: 'Rage-Notes-To-Tickets',
     phase: 'safety',
     origin: 'velocity',
     title: 'Live Walkthrough Bug Triage',
     when: 'Turning raw playtest/user notes into prioritized fixes.',
     prompt: 'Convert these raw walkthrough notes into a numbered fix list ordered by severity (blockers first, feel/polish second). Fix them in one clean pass, verify adjacent flows still work, and launch the updated build for re-testing.',
+  },
+
+  // ── 07 · SLOP-SLAYER SECURITY ────────────────────────────────────────
+  {
+    id: 'bouncer-amnesia',
+    codename: 'Operation-No-Sneak-Peek',
+    phase: 'security',
+    origin: 'slop-slayer',
+    title: 'The "Bouncer-With-Amnesia" Protocol',
+    when: 'Killing broken access control, IDOR, and wide-open database RLS rules.',
+    prompt: 'Enforce the Bouncer-With-Amnesia Protocol on every database table and API endpoint: assume EVERY request is an attacker trying to steal another user\'s data. Enable default-deny Row-Level Security on every table, enforce explicit resource ownership (record.owner_id === session.user_id) on every read/write/delete, and write an automated Two-Tenant Attack Test where User A tries to read, modify, and delete every resource belonging to User B. Any non-403/404 response fails the build.',
+  },
+  {
+    id: 'pants-on-prod',
+    codename: 'The-Naked-Key-Sniffer',
+    phase: 'security',
+    origin: 'slop-slayer',
+    title: 'The "Pants-On-Before-Prod" Protocol',
+    when: 'Catching hardcoded API keys, DB URLs, and service tokens before bundling.',
+    prompt: 'Run the Pants-On-Before-Prod check: audit the entire frontend codebase and compiled production bundle for any API key, bearer token, private URL, or high-entropy secret string. Move every privileged call behind a server-side proxy route, scrub secrets from error logs and stack traces, and install a pre-commit secret-scanner gate (`viber hook install`) so no key ever ships to the browser.',
+  },
+  {
+    id: 'slop-squat-swatter',
+    codename: 'Fake-ID-Registry-Check',
+    phase: 'security',
+    origin: 'slop-slayer',
+    title: 'The "Slop-Squat Swatter" Check',
+    when: 'Stopping hallucinated npm/PyPI package supply-chain hijacks.',
+    prompt: 'Run the Slop-Squat Swatter before installing ANY dependency: (1) justify why native language APIs or existing installed libraries cannot solve the problem; (2) verify every proposed package exists in the official registry with real download volume, mature publish age, and active maintainers; (3) pin exact versions in the lockfile. Never blindly install an unverified package name.',
+  },
+  {
+    id: 'wallet-bodyguard',
+    codename: 'Anti-Bankruptcy-Bouncer',
+    phase: 'security',
+    origin: 'slop-slayer',
+    title: 'The "Wallet-Bodyguard" Protocol',
+    when: 'Protecting auth, webhook, and AI-generation endpoints from bill-nuking bots.',
+    prompt: 'Activate the Wallet-Bodyguard Protocol across all public, auth, and third-party API endpoints: add strict per-IP and per-user rate limiting, enforce tight payload size limits, set hard execution timeouts, and wire a daily spend/quota circuit breaker that fails gracefully with HTTP 429 before any runaway loop or bot can drain the budget.',
+  },
+  {
+    id: 'paranoid-goblin',
+    codename: 'Trust-Nobody-Not-Even-Yourself',
+    phase: 'security',
+    origin: 'slop-slayer',
+    title: 'The "Paranoid-Goblin" Sanitizer',
+    when: 'Eliminating SQL injection, XSS, eval, and unsafe deserialization.',
+    prompt: 'Switch into Paranoid-Goblin mode: treat every byte from user inputs, URL params, headers, webhooks, and uploads as hostile. Enforce strict schema validation (Zod/Pydantic) at every boundary, use parameterized queries exclusively, ban eval, dangerouslySetInnerHTML, and unsafe pickle/binary deserialization, and fire OWASP Top 10 injection payloads at every endpoint to verify clean rejection.',
+  },
+  {
+    id: 'red-team-raid',
+    codename: 'Zero-Ego-2AM-Red-Team-Raid',
+    phase: 'security',
+    origin: 'slop-slayer',
+    title: 'The "Zero-Ego 2AM Red-Team Raid"',
+    when: 'Hacking your own fresh build before strangers on the internet do.',
+    prompt: 'Erase all loyalty to the code we just wrote. You are now a zero-ego Red-Team researcher paid only for valid exploits. Attack authentication, authorization, sessions, file uploads, SSRF, rate limits, and business-logic abuse (negative quantities, race-condition coupon stacking). Produce a ranked Exploit Report with PoC payloads, then switch to Blue-Team mode and patch every finding.',
+  },
+
+  // ── 08 · BEYOND-HUMAN-DEV ────────────────────────────────────────────
+  {
+    id: 'thunderdome',
+    codename: 'Gladiator-Thunderdome',
+    phase: 'superhuman',
+    origin: 'superhuman',
+    title: 'The "Gladiator Thunderdome"',
+    when: '3-stack architectural bake-off with zero ego—delete the two losers.',
+    prompt: 'Welcome to the Gladiator Thunderdome. Implement this core [engine / pipeline / API] in 3 genuinely distinct architectural approaches (e.g., Event-Sourced vs. Normalized Relational vs. In-Memory + WAL). Run an identical synthetic benchmark measuring p99 latency, memory footprint, and code simplicity. Crown the winner with hard numbers, document why it won, and delete the 2 losers.',
+  },
+  {
+    id: 'fuzz-apocalypse',
+    codename: '10000-Monkey-Fuzz-Apocalypse',
+    phase: 'superhuman',
+    origin: 'superhuman',
+    title: 'The "10,000-Monkey-Fuzz-Apocalypse"',
+    when: 'Mathematically proving billing, auth, or sync logic cannot corrupt state.',
+    prompt: 'Unleash the 10,000-Monkey-Fuzz-Apocalypse on our core state logic. Define invariants that must NEVER fail (no negative balances, no double-spend under concurrency, idempotent webhook retries). Write a property-based fuzzing harness firing 10,000 randomized, out-of-order, concurrent sequences—auto-shrink any failure to minimal repro, fix the root cause, and re-run until 10,000/10,000 pass.',
+  },
+  {
+    id: 'time-travel-migration',
+    codename: 'Zero-Downtime-Clone-Rehearsal',
+    phase: 'superhuman',
+    origin: 'superhuman',
+    title: 'The "Time-Travel Migration Dry-Run"',
+    when: 'Rehearsing forward + rollback schema migrations on 100k synthetic rows first.',
+    prompt: 'Run a Time-Travel Migration Dry-Run before touching production. Generate a local 100,000-row realistic clone of our database schema (including nulls and legacy rows). Execute the forward migration, benchmark EXPLAIN ANALYZE query plans, verify zero data loss or lock spikes, then run the full DOWN rollback and confirm byte-for-byte restoration.',
+  },
+  {
+    id: 'jurassic-archaeologist',
+    codename: 'Jurassic-Park-Code-Archaeologist',
+    phase: 'superhuman',
+    origin: 'superhuman',
+    title: 'The "Jurassic-Park Code Archaeologist"',
+    when: 'Modernizing ancient undocumented legacy modules with 100% parity.',
+    prompt: 'Activate Jurassic-Park Code Archaeologist mode on this legacy module: (1) map every hidden dependency, global side effect, and undocumented edge case without changing a line; (2) write a Golden-Master characterization test suite locking exact current inputs/outputs; (3) rewrite cleanly in modern typed architecture; (4) prove 100% behavioral parity against the Golden-Master suite.',
+  },
+  {
+    id: 'chameleon-ui',
+    codename: 'Polymorphic-Adaptive-UI',
+    phase: 'superhuman',
+    origin: 'superhuman',
+    title: 'The "Chameleon-UI" Protocol',
+    when: 'Shipping one domain core with live-switching Novice & Power-User Cockpit views.',
+    prompt: 'Stop building one static compromise UI. Architect this app as a Chameleon-UI separating core domain actions from presentation views: support instant live switching between (1) Focused Novice Mode (guided, progressive disclosure), (2) Power-User Cockpit Mode (high density, keyboard-first, bulk actions), and (3) Dynamic Custom Views safely assembled from verified primitives.',
   },
 ];
 
@@ -344,6 +515,7 @@ export function findProtocol(query) {
   return PROTOCOLS.find(
     (p) =>
       p.id.includes(q) ||
+      (p.codename || '').toLowerCase().includes(q) ||
       p.title.toLowerCase().includes(q) ||
       p.when.toLowerCase().includes(q),
   ) || null;
@@ -355,6 +527,7 @@ export function searchProtocols(query) {
   return PROTOCOLS.filter(
     (p) =>
       p.id.includes(q) ||
+      (p.codename || '').toLowerCase().includes(q) ||
       p.phase.includes(q) ||
       p.origin.includes(q) ||
       p.title.toLowerCase().includes(q) ||

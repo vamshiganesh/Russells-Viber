@@ -281,7 +281,21 @@ textarea {
 }
 .proto-top { display: flex; justify-content: space-between; font: 700 10.5px/1 var(--mono); color: var(--muted); }
 .proto-tag-as { color: var(--ok); }
-.proto-tag-vl { color: var(--accent); }
+.proto-tag-vl { color: var(--muted); }
+.proto-tag-ss { color: var(--err); }
+.proto-tag-bh { color: var(--accent); }
+.proto-codename { font: 700 10.5px/1.2 var(--mono); color: var(--accent); }
+
+/* Chameleon-UI: Power-User Cockpit Mode */
+body.cockpit { --density: 0.78; }
+body.cockpit .hero { padding-top: 28px; padding-bottom: 20px; }
+body.cockpit .hero h1 { font-size: clamp(1.75rem, 3.2vw, 2.6rem); }
+body.cockpit .lead { font-size: 14px; }
+body.cockpit .protocol-grid { grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 8px; }
+body.cockpit .proto-card { padding: 10px; gap: 5px; }
+body.cockpit .proto-text { -webkit-line-clamp: 2; font-size: 11px; padding: 6px 8px; }
+body.cockpit .section { padding-top: 26px; padding-bottom: 26px; }
+.chameleon-active { background: var(--accent) !important; color: var(--accent-ink) !important; border-color: var(--accent) !important; }
 .proto-card h3 { margin: 0; font-size: 15px; line-height: 1.25; }
 .proto-when { margin: 0; font-size: 12.5px; color: var(--muted); }
 .proto-text {

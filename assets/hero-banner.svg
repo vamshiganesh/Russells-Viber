@@ -12,7 +12,7 @@
   <!-- Top calibration bar -->
   <rect x="60" y="24" width="14" height="14" fill="#D9481E"/>
   <text x="84" y="36" fill="#141413" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13" font-weight="700" letter-spacing="2">RUSSELLS-VIBER // SPEC v1.0.0</text>
-  <text x="1140" y="36" text-anchor="end" fill="#575550" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12" letter-spacing="1.2">ZERO DEPS · MIT · 6 AGENT ADAPTERS</text>
+  <text x="1140" y="36" text-anchor="end" fill="#575550" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12" letter-spacing="1.2">53 PROTOCOLS · 12 COMMANDS · 0 DEPS · MIT</text>
 
   <!-- Main headline -->
   <text x="60" y="160" fill="#141413" font-family="Helvetica Neue,Arial,sans-serif" font-size="78" font-weight="800" letter-spacing="-2.5">RUSSELLS-</text>
