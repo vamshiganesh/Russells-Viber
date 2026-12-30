@@ -12,14 +12,16 @@ export function runDoctor(args = {}) {
   const hasConfig = exists(path.join(rootDir, CONFIG_FILE));
   const hasIgnore = exists(path.join(rootDir, '.viberignore'));
 
+  const hasAnchor = (rel) => exists(path.join(rootDir, rel)) || exists(path.join(rootDir, '.viber', rel));
+
   const checks = [
     ['Node.js >= 20', Number(process.versions.node.split('.')[0]) >= 20, process.version],
     ['Git repository', isGitRepo(rootDir), isGitRepo(rootDir) ? 'detected' : 'not initialized'],
-    ['goal.md anchor', exists(path.join(rootDir, 'goal.md')), 'north star & taste vector'],
-    ['INVARIANTS.md', exists(path.join(rootDir, 'INVARIANTS.md')), 'architectural laws'],
-    ['tokens.json', exists(path.join(rootDir, 'tokens.json')), 'design token contract'],
-    ['design_rules.md', exists(path.join(rootDir, 'design_rules.md')), 'anti-cliché blacklist'],
-    ['todo.md / done.md', exists(path.join(rootDir, 'todo.md')) && exists(path.join(rootDir, 'done.md')), 'memory ledger'],
+    ['goal.md anchor', hasAnchor('goal.md'), 'north star & taste vector'],
+    ['INVARIANTS.md', hasAnchor('INVARIANTS.md'), 'architectural laws'],
+    ['tokens.json', hasAnchor('tokens.json'), 'design token contract'],
+    ['design_rules.md', hasAnchor('design_rules.md'), 'anti-cliché blacklist'],
+    ['todo.md / done.md', hasAnchor('todo.md') && hasAnchor('done.md'), 'memory ledger'],
     ['Precook tags', listPrecookTags(rootDir).length > 0, `${listPrecookTags(rootDir).length} tag(s)`],
   ];
 

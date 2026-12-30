@@ -25,6 +25,7 @@ export function runScan(args = {}) {
     : [];
   const ignoreRules = [...new Set([...cfg.ignoreRules, ...cliIgnoreRules])];
 
+  const securityOnly = Boolean(args.securityOnly);
   let report;
   if (args.staged) {
     if (!isGitRepo(rootDir)) {
@@ -37,6 +38,7 @@ export function runScan(args = {}) {
       maxFileLines: cfg.maxFileLines,
       ignoreRules,
       ignorePaths: cfg.ignorePaths,
+      securityOnly,
       mode: 'staged',
     });
   } else if (args.diff) {
@@ -51,6 +53,7 @@ export function runScan(args = {}) {
       maxFileLines: cfg.maxFileLines,
       ignoreRules,
       ignorePaths: cfg.ignorePaths,
+      securityOnly,
       mode: `diff:${baseRef}`,
     });
   } else {
@@ -64,6 +67,7 @@ export function runScan(args = {}) {
       maxFileLines: cfg.maxFileLines,
       ignoreRules,
       ignorePaths: cfg.ignorePaths,
+      securityOnly,
     });
   }
 
@@ -108,6 +112,11 @@ export function runScan(args = {}) {
     const scoreTone = report.score >= 85 ? c.ok : report.score >= 65 ? c.warn : c.err;
     console.log(
       `  ${scoreTone(c.bold(`${report.score}/100`))}  ${c.bold(`GRADE ${report.grade}`)}  ${c.muted('·')}  ${report.verdict}`,
+    );
+    const secTone = report.securityScore >= 85 ? c.ok : report.securityScore >= 65 ? c.warn : c.err;
+    const craftTone = report.craftScore >= 85 ? c.ok : report.craftScore >= 65 ? c.warn : c.err;
+    console.log(
+      `  ${c.muted('SECURITY')} ${secTone(c.bold(`${report.securityScore}/100`))} ${c.muted(`(${report.securityCount})`)}  ${c.muted('·')}  ${c.muted('CRAFT')} ${craftTone(c.bold(`${report.craftScore}/100`))} ${c.muted(`(${report.craftCount})`)}`,
     );
     console.log('');
 

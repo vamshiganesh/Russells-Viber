@@ -14,7 +14,8 @@ export function runCouncil(args = {}) {
   const state = loadState(rootDir);
   saveState(rootDir, { gauntletRuns: (state.gauntletRuns || 0) + 1 });
 
-  const invariants = readTextSafe(path.join(rootDir, 'INVARIANTS.md'), 'No INVARIANTS.md found.');
+  const rootInv = path.join(rootDir, 'INVARIANTS.md');
+  const invariants = readTextSafe(rootInv) || readTextSafe(path.join(rootDir, '.viber', 'INVARIANTS.md'), 'No INVARIANTS.md found.');
   const topFindings = report.findings.slice(0, 8);
 
   const packet = `# Blind Adversarial Council Packet (Fresh Context Only)

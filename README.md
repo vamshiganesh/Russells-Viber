@@ -9,13 +9,10 @@
   <img src="https://img.shields.io/badge/license-MIT-575550?style=flat-square" alt="MIT License">
 </p>
 
-<h3 align="center">
-  “The viber that audits all vibers that don’t audit themselves.”
-</h3>
+# Russells-Viber
 
-<p align="center">
-  <strong>Zero-dependency CLI · Static Anti-Slop, Slop-Slayer &amp; Reverse-Turing Scanner · 6 Agent Adapters · 58 Protocols · Chameleon-UI Playground</strong>
-</p>
+> **“The viber that audits all vibers that don’t audit themselves.”**
+> Zero-dependency **AI Slop & Security Linter** — catches leaked keys, open RLS, SQLi/XSS, dead clicks, and AI design/copy tells in one fast binary, with dual **Security** vs **Craft** scores, SARIF output, a 1-line GitHub Action PR bot, and an opt-in multi-IDE rule compiler (6 agents, 58 protocols).
 
 ---
 
@@ -62,25 +59,44 @@ And our own interactive web playground (`site/`, 971 lines) scores **100/100 (Gr
 
 ---
 
+## 1-Line GitHub Action (PR Slop-Check Bot)
+
+Drop 5 lines into `.github/workflows/viber.yml` to block **Security** issues (`--security-only`) while posting an advisory **Craft** roast on every PR:
+
+```yaml
+name: Slop & Security Gate
+on: [pull_request]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vamshiganesh/Russells-Viber@main
+        with:
+          security-only: "true"   # hard-fail on secrets/RLS/XSS/dead clicks; craft stays advisory
+          min-score: "85"
+```
+
 ## 30-Second Quick Start
 
 ```bash
-# Run directly with Node 20+ (clone or via npx once published)
-git clone https://github.com/vamshiganesh/Russells-Viber.git
-cd Russells-Viber
-node ./bin/viber.mjs init
-```
-
-Or install globally right now from GitHub:
-
-```bash
+# Install globally from GitHub (binary aliases: `rv`, `russells-viber`, `viber`)
 npm install -g github:vamshiganesh/Russells-Viber
-viber init
+
+# Audit any repo immediately — splits Security Score vs. Craft Score
+rv scan . --card
+rv scan . --security-only --strict   # hard CI gate (zero false positives on Inter/gradients)
+
+# Opt-in workspace setup (keeps anchors cleanly inside .viber/, auto-detects your IDE)
+rv init                              # clean root! Pass --root-files to place anchors in root
+rv init --ide claude,cursor          # choose exact IDE configs instead of all 6
 ```
 
-**What `viber init` creates (non-destructively—never overwrites existing files):**
-- Memory & Taste anchors: `goal.md`, `INVARIANTS.md`, `design_rules.md`, `tokens.json`, `todo.md`, `done.md`, `NEVER_AGAIN.md`
-- **Native agent adapters compiled from one source of truth:**
+> **Note:** On systems where `viber` collides with Rakuten Viber, use `rv` or `russells-viber`.
+
+**What `rv init` creates (non-destructive, clean root by default):**
+- Anchors stored neatly in `.viber/`: `goal.md`, `INVARIANTS.md`, `design_rules.md`, `tokens.json`, `todo.md`, `done.md`, `NEVER_AGAIN.md` (pass `--root-files` for root placement)
+- **Native agent adapters (auto-detected, or `--ide claude,codex,cursor,copilot,gemini,windsurf` / `--ide all`):**
 
 | Coding Agent | Files Generated |
 | :--- | :--- |
@@ -99,8 +115,8 @@ Short commands you type every day. Unhinged codenames you quote in PRs.
 
 | Command | What It Actually Does |
 | :--- | :--- |
-| `viber init` | Bootstraps anchors + compiles rules for all 6 AI agents |
-| `viber scan [dir]` | Static heuristic Anti-Slop + **Slop-Slayer** + **Reverse-Turing** audit (`--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--calm`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
+| `rv init` | Clean `.viber/` anchors + auto-detected IDE rules (`--ide all\|claude,cursor`, `--root-files`) |
+| `rv scan [dir]` | Dual **Security** vs **Craft** audit (`--security-only`, `--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--calm`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
 | `viber deps [--online] [--calm]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
 | `viber ghost [dir]` | **Ghost-User Swarm** — 5-persona static UX/a11y heat-map + Playwright synthetic focus-group packet |
 | `viber drill [dir]` | **2AM-Future-You Outage Drill** — 60s debuggability score + optional `--runbook` generator |

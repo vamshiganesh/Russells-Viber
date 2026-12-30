@@ -1,0 +1,137 @@
+name: Russells-Viber Slop & Security Gate
+description: Audits PRs with a 0-100 Security Score & Craft Roast Score, posts a PR comment, and emits SARIF 2.1.0 inline annotations.
+author: vamshiganesh
+branding:
+  icon: shield
+  color: orange
+
+inputs:
+  path:
+    description: Directory to scan (ignored when diff-only is true).
+    required: false
+    default: "."
+  diff-only:
+    description: Scan only files changed against the PR base branch.
+    required: false
+    default: "true"
+  security-only:
+    description: Fail only on security, secret, RLS, injection, and dead-click blockers (advisory craft warnings ignored).
+    required: false
+    default: "true"
+  min-score:
+    description: Minimum passing score (0-100).
+    required: false
+    default: "85"
+  calm:
+    description: Use neutral enterprise wording without playful codenames.
+    required: false
+    default: "false"
+  comment-pr:
+    description: Post or update a PR comment with the Markdown audit report.
+    required: false
+    default: "true"
+  upload-sarif:
+    description: Upload results.sarif to GitHub Code Scanning.
+    required: false
+    default: "false"
+
+outputs:
+  score:
+    description: Overall score (0-100).
+    value: ${{ steps.audit.outputs.score }}
+  security-score:
+    description: Security & correctness score (0-100).
+    value: ${{ steps.audit.outputs.security_score }}
+  craft-score:
+    description: Advisory craft & anti-slop score (0-100).
+    value: ${{ steps.audit.outputs.craft_score }}
+  sarif-file:
+    description: Path to generated SARIF 2.1.0 file.
+    value: ${{ steps.audit.outputs.sarif_file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+
+    - name: Run Russells-Viber audit
+      id: audit
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_DIFF_ONLY: ${{ inputs.diff-only }}
+        INPUT_SECURITY_ONLY: ${{ inputs.security-only }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_CALM: ${{ inputs.calm }}
+        BASE_REF: ${{ github.base_ref }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        FLAGS="--no-state"
+        if [ "$INPUT_DIFF_ONLY" = "true" ] && [ -n "$BASE_REF" ]; then
+          git fetch --no-tags --depth=1 origin "$BASE_REF" || true
+          FLAGS="$FLAGS --diff=origin/$BASE_REF"
+          TARGET=""
+        else
+          TARGET="$INPUT_PATH"
+        fi
+        if [ "$INPUT_SECURITY_ONLY" = "true" ]; then FLAGS="$FLAGS --security-only"; fi
+        if [ "$INPUT_CALM" = "true" ]; then FLAGS="$FLAGS --calm"; fi
+
+        node "$ACTION_PATH/bin/viber.mjs" scan $TARGET $FLAGS --json > viber-report.json
+        node "$ACTION_PATH/bin/viber.mjs" scan $TARGET $FLAGS --md > viber-report.md
+        node "$ACTION_PATH/bin/viber.mjs" scan $TARGET $FLAGS --sarif > viber-results.sarif
+
+        SCORE=$(node -e "const r=require('./viber-report.json'); console.log(r.score)")
+        SEC=$(node -e "const r=require('./viber-report.json'); console.log(r.securityScore)")
+        CRAFT=$(node -e "const r=require('./viber-report.json'); console.log(r.craftScore)")
+        CRIT=$(node -e "const r=require('./viber-report.json'); console.log(r.criticalCount)")
+
+        echo "score=$SCORE" >> "$GITHUB_OUTPUT"
+        echo "security_score=$SEC" >> "$GITHUB_OUTPUT"
+        echo "craft_score=$CRAFT" >> "$GITHUB_OUTPUT"
+        echo "sarif_file=viber-results.sarif" >> "$GITHUB_OUTPUT"
+
+        {
+          echo "<!-- russells-viber-report -->"
+          cat viber-report.md
+        } > viber-comment.md
+
+        cat viber-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+        if [ "$CRIT" -gt 0 ] || [ "$SCORE" -lt "$INPUT_MIN_SCORE" ]; then
+          echo "gate_failed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "gate_failed=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Comment on Pull Request
+      if: inputs.comment-pr == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        if command -v gh >/dev/null 2>&1; then
+          EXISTING=$(gh pr view "$PR_NUMBER" --json comments --jq '.comments[] | select(.body | contains("<!-- russells-viber-report -->")) | .id' | tail -n 1 || true)
+          if [ -n "$EXISTING" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$EXISTING" -F body=@viber-comment.md >/dev/null || true
+          else
+            gh pr comment "$PR_NUMBER" --body-file viber-comment.md || true
+          fi
+        fi
+
+    - name: Upload SARIF report
+      if: inputs.upload-sarif == 'true' && always()
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: viber-results.sarif
+
+    - name: Enforce gate threshold
+      if: steps.audit.outputs.gate_failed == 'true'
+      shell: bash
+      run: |
+        echo "::error::Russells-Viber gate failed (score ${{ steps.audit.outputs.score }}/100, min ${{ inputs.min-score }})."
+        exit 1

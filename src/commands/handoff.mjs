@@ -1,8 +1,14 @@
 import path from 'node:path';
-import { findProjectRoot, readTextSafe, writeFileSafe } from '../core/fs-utils.mjs';
+import { findProjectRoot, readTextSafe, writeFileSafe, exists } from '../core/fs-utils.mjs';
 import { getBranch, getRecentCommits, getStatusShort, isGitRepo } from '../core/git.mjs';
 import { loadState } from '../core/config.mjs';
 import { header, c } from '../core/ui.mjs';
+
+function readAnchor(rootDir, rel) {
+  const rootPath = path.join(rootDir, rel);
+  if (exists(rootPath)) return readTextSafe(rootPath);
+  return readTextSafe(path.join(rootDir, '.viber', rel));
+}
 
 function extractBulletLines(md, limit = 5) {
   return String(md || '')
@@ -22,9 +28,9 @@ export function runHandoff(args = {}) {
   const commits = isGitRepo(rootDir) ? getRecentCommits(rootDir, 5) : [];
   const dirty = isGitRepo(rootDir) ? getStatusShort(rootDir) : [];
 
-  const invariants = extractBulletLines(readTextSafe(path.join(rootDir, 'INVARIANTS.md')), 5);
-  const todos = extractBulletLines(readTextSafe(path.join(rootDir, 'todo.md')), 5).filter((l) => !l.includes('[x]'));
-  const neverAgain = extractBulletLines(readTextSafe(path.join(rootDir, 'NEVER_AGAIN.md')), 4);
+  const invariants = extractBulletLines(readAnchor(rootDir, 'INVARIANTS.md'), 5);
+  const todos = extractBulletLines(readAnchor(rootDir, 'todo.md'), 5).filter((l) => !l.includes('[x]'));
+  const neverAgain = extractBulletLines(readAnchor(rootDir, 'NEVER_AGAIN.md'), 4);
 
   const scanLine = state.lastScan
     ? `${state.lastScan.score}/100 (${state.lastScan.grade}) · ${state.lastScan.findings} findings`

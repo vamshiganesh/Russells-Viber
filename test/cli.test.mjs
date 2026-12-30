@@ -27,13 +27,16 @@ test('end-to-end CLI lifecycle in isolated git repo', () => {
     git(['config', 'user.email', 'test@example.com'], tmp);
     git(['config', 'user.name', 'Viber Tester'], tmp);
 
-    // 1. Init
-    const initRes = runCli(['init'], tmp);
+    // 1. Init (clean .viber/ default + explicit --ide)
+    const initRes = runCli(['init', '--ide', 'claude,codex'], tmp);
     assert.equal(initRes.status, 0, initRes.stderr);
-    assert.ok(fs.existsSync(path.join(tmp, 'goal.md')));
-    assert.ok(fs.existsSync(path.join(tmp, 'INVARIANTS.md')));
-    assert.ok(fs.existsSync(path.join(tmp, 'tokens.json')));
+    assert.ok(fs.existsSync(path.join(tmp, '.viber/goal.md')));
+    assert.ok(fs.existsSync(path.join(tmp, '.viber/INVARIANTS.md')));
+    assert.ok(fs.existsSync(path.join(tmp, '.viber/tokens.json')));
+    assert.ok(!fs.existsSync(path.join(tmp, 'goal.md')), 'Default init must keep root clean');
     assert.ok(fs.existsSync(path.join(tmp, 'CLAUDE.md')));
+    assert.ok(fs.existsSync(path.join(tmp, 'AGENTS.md')));
+    assert.ok(!fs.existsSync(path.join(tmp, '.windsurfrules')), '--ide must only generate requested agents');
 
     // 2. Precook save & list
     const saveRes = runCli(['precook', 'alpha'], tmp);

@@ -205,6 +205,21 @@ test('renders valid SARIF 2.1.0 report and supports scanFiles subset', () => {
   assert.ok(sarif.runs[0].tool.driver.rules.length > 0);
 });
 
+test('separates securityScore from craftScore and supports --security-only', () => {
+  const craftOnlyDir = path.resolve('examples/slop-to-craft/slop-sample');
+  const full = scanDirectory(craftOnlyDir);
+  assert.equal(typeof full.securityScore, 'number');
+  assert.equal(typeof full.craftScore, 'number');
+  assert.ok(full.craftScore < 50, `Expected low craftScore, got ${full.craftScore}`);
+
+  const secOnlyCode = scanCodeText("font-family: 'Inter', sans-serif;\nbackground: linear-gradient(90deg, #6366f1, #8b5cf6);", 'ui.css', { securityOnly: true });
+  assert.equal(secOnlyCode.length, 0, 'securityOnly must not flag advisory fonts or gradients');
+
+  const secCatch = scanCodeText('const x = eval("1");\nbackground: linear-gradient(90deg, #6366f1, #8b5cf6);', 'mix.js', { securityOnly: true });
+  assert.equal(secCatch.length, 1);
+  assert.equal(secCatch[0].ruleId, 'GOBLIN-001');
+});
+
 test('dogfooded slop-sample scores poorly while craft-sample passes >= 95', () => {
   const slop = scanDirectory(path.resolve('examples/slop-to-craft/slop-sample'));
   const craft = scanDirectory(path.resolve('examples/slop-to-craft/craft-sample'));

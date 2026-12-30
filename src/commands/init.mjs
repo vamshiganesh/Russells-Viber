@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { writeFileSafe, writeJsonSafe, findProjectRoot } from '../core/fs-utils.mjs';
+import { writeFileSafe, writeJsonSafe, findProjectRoot, exists, toPosix } from '../core/fs-utils.mjs';
 import { saveState } from '../core/config.mjs';
 import { compileAgentConfigs } from '../protocols/compiler.mjs';
 import {
@@ -13,10 +13,23 @@ import {
 } from '../templates/files.mjs';
 import { header, c, padRight } from '../core/ui.mjs';
 
+function detectAgents(rootDir) {
+  const detected = [];
+  if (exists(path.join(rootDir, '.claude')) || exists(path.join(rootDir, 'CLAUDE.md'))) detected.push('claude');
+  if (exists(path.join(rootDir, 'AGENTS.md'))) detected.push('codex');
+  if (exists(path.join(rootDir, '.cursor'))) detected.push('cursor');
+  if (exists(path.join(rootDir, '.github', 'copilot-instructions.md'))) detected.push('copilot');
+  if (exists(path.join(rootDir, 'GEMINI.md')) || exists(path.join(rootDir, '.agents'))) detected.push('gemini');
+  if (exists(path.join(rootDir, '.windsurfrules'))) detected.push('windsurf');
+  return detected.length > 0 ? detected.join(',') : 'codex';
+}
+
 export function runInit(args = {}) {
   const rootDir = findProjectRoot(args.cwd || process.cwd());
   const force = Boolean(args.force);
-  const agents = args.agents || 'all';
+  const useRoot = Boolean(args.rootFiles);
+  const requestedAgents = args.ide || args.agents || detectAgents(rootDir);
+  const anchorDir = useRoot ? '' : '.viber';
 
   const coreFiles = [
     ['goal.md', TEMPLATE_GOAL],
@@ -28,24 +41,27 @@ export function runInit(args = {}) {
   ];
 
   const results = [];
-  for (const [rel, content] of coreFiles) {
+  for (const [name, content] of coreFiles) {
+    const rel = anchorDir ? toPosix(path.join(anchorDir, name)) : name;
     const res = writeFileSafe(path.join(rootDir, rel), content, { force });
     results.push({ file: rel, status: res.status });
   }
 
-  const tokRes = writeJsonSafe(path.join(rootDir, 'tokens.json'), TEMPLATE_TOKENS, { force });
-  results.push({ file: 'tokens.json', status: tokRes.status });
+  const tokRel = anchorDir ? toPosix(path.join(anchorDir, 'tokens.json')) : 'tokens.json';
+  const tokRes = writeJsonSafe(path.join(rootDir, tokRel), TEMPLATE_TOKENS, { force });
+  results.push({ file: tokRel, status: tokRes.status });
 
-  const compiled = compileAgentConfigs(rootDir, { agents, force });
+  const compiled = compileAgentConfigs(rootDir, { agents: requestedAgents, force });
   results.push(...compiled.files);
 
   saveState(rootDir, {
     agents: compiled.agents,
+    anchorDir: useRoot ? '.' : '.viber',
     initializedAt: new Date().toISOString(),
   });
 
   if (args.json) {
-    console.log(JSON.stringify({ rootDir, agents: compiled.agents, files: results }, null, 2));
+    console.log(JSON.stringify({ rootDir, anchorDir: useRoot ? '.' : '.viber', agents: compiled.agents, files: results }, null, 2));
     return 0;
   }
 
@@ -61,8 +77,9 @@ export function runInit(args = {}) {
   }
 
   console.log('');
-  console.log(`  ${c.bold('Agents wired:')} ${compiled.agents.join(', ')}`);
-  console.log(`  ${c.bold('Next step:')}    ${c.accent('viber scan')}  ·  ${c.muted('audit your repo immediately')}`);
+  console.log(`  ${c.bold('Anchors:')}      ${useRoot ? 'repo root (--root-files)' : '.viber/ (clean root)'}`);
+  console.log(`  ${c.bold('Agents wired:')} ${compiled.agents.join(', ')}  ${c.muted('(pass --ide all for all 6)')}`);
+  console.log(`  ${c.bold('Next step:')}    ${c.accent('rv scan')}  ·  ${c.muted('audit your repo immediately')}`);
   console.log('');
   return 0;
 }

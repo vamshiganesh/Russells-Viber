@@ -51,8 +51,8 @@ function showHelp() {
   console.log(`  ${c.bold('USAGE')}`);
   console.log(`    viber <command> [options]\n`);
   console.log(`  ${c.bold('COMMANDS')}`);
-  console.log(`    ${c.accent('init')}      [--agents all|claude,codex,cursor,copilot,gemini,windsurf] [--force]`);
-  console.log(`    ${c.accent('scan')}      [dir] [--staged] [--diff[=ref]] [--strict] [--min N] [--no-state] [--quiet] [--calm]`);
+  console.log(`    ${c.accent('init')}      [--ide auto|all|claude,codex,cursor,copilot,gemini,windsurf] [--root-files] [--force]`);
+  console.log(`    ${c.accent('scan')}      [dir] [--staged] [--diff[=ref]] [--security-only] [--strict] [--min N] [--no-state] [--quiet] [--calm]`);
   console.log(`              [--card] [--json] [--md] [--sarif] [--badge out.svg] [--ignore-rule ID,ID] [--all]`);
   console.log(`    ${c.accent('precook')}   [name] | list | rollback <tag> [--hard]`);
   console.log(`    ${c.accent('notepad')}   [on|off|status|add <note...>]`);
@@ -92,12 +92,19 @@ async function main() {
 
   switch (cmd) {
     case 'init':
-      return runInit({ agents: flags.agents, force: flags.force, json: flags.json });
+      return runInit({
+        agents: flags.agents,
+        ide: flags.ide,
+        rootFiles: Boolean(flags['root-files']),
+        force: flags.force,
+        json: flags.json,
+      });
     case 'scan':
       return runScan({
         target: positional[1] || '.',
         staged: Boolean(flags.staged),
         diff: flags.diff,
+        securityOnly: Boolean(flags['security-only']),
         strict: flags.strict,
         min: flags.min,
         card: flags.card,
