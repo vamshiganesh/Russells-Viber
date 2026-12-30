@@ -5,16 +5,16 @@ const SCAN_RULES = window.RV_SCAN_RULES || [];
 const MULTILINE_RULES = window.RV_MULTILINE_RULES || [];
 
 const STYLES = [
-  { id: 'braun-swiss', name: '01 · Braun / Swiss', anchor: '1970s Dieter Rams hardware manual', canvas: '#F4F2EC', surface: '#FAF9F5', ink: '#141413', muted: '#575550', border: '#D1CCC1', accent: '#D9481E' },
-  { id: 'field-synth', name: '02 · Field Synth', anchor: 'Portable industrial audio unit', canvas: '#EBEAE6', surface: '#F5F4F0', ink: '#1C1C1A', muted: '#5D5D58', border: '#BDBBB4', accent: '#E04F16' },
-  { id: 'japanese-rail', name: '03 · Rail Timetable', anchor: 'Shinkansen station signage', canvas: '#F7F8F6', surface: '#FFFFFF', ink: '#0E1713', muted: '#4A5750', border: '#C9D1CC', accent: '#006B47' },
-  { id: 'arch-monograph', name: '04 · Monograph', anchor: 'Printed museum catalog', canvas: '#EFECE6', surface: '#F9F7F3', ink: '#181615', muted: '#605A55', border: '#D5CFC7', accent: '#8A3B12' },
-  { id: 'newsprint-desk', name: '05 · Broadsheet', anchor: 'Morning financial edition', canvas: '#F2EFE6', surface: '#FBF9F2', ink: '#111111', muted: '#524F49', border: '#C4BEB0', accent: '#9B1C1C' },
-  { id: 'tactical-oled', name: '06 · Tactical OLED', anchor: 'Matte cockpit instrumentation', canvas: '#0E0F0E', surface: '#161816', ink: '#ECECE6', muted: '#999C94', border: '#2D302C', accent: '#E69F00' },
-  { id: 'phosphor-lab', name: '07 · Phosphor Lab', anchor: 'Oscilloscope bench readout', canvas: '#101211', surface: '#171B19', ink: '#E6ECE8', muted: '#8E9992', border: '#2B332E', accent: '#3DA66E' },
-  { id: 'bauhaus-grid', name: '08 · Bauhaus', anchor: 'Weimar exhibition poster', canvas: '#F5F0E6', surface: '#FFFDF7', ink: '#121212', muted: '#4F4C46', border: '#121212', accent: '#C62828' },
-  { id: 'clinical-lab', name: '09 · Clinical Lab', anchor: 'Optical calibration chart', canvas: '#F3F5F4', surface: '#FFFFFF', ink: '#131A1D', muted: '#4E5B61', border: '#CAD3D6', accent: '#0F5257' },
-  { id: 'warm-vellum', name: '10 · Warm Vellum', anchor: 'Independent technical journal', canvas: '#F6F1EA', surface: '#FCF9F4', ink: '#1E1A16', muted: '#64594E', border: '#D9CEBF', accent: '#334E68' },
+  { id: 'braun-swiss', name: 'Dieter Swiss', anchor: 'Precision industrial manual', canvas: '#F5F4F0', surface: '#FFFFFF', ink: '#141413', muted: '#575550', border: '#D4D0C8', accent: '#C84418' },
+  { id: 'field-synth', name: 'Field Audio', anchor: 'Tactile portable synthesizer', canvas: '#EAE9E4', surface: '#F7F6F2', ink: '#1C1C1A', muted: '#5D5D58', border: '#C5C3BC', accent: '#D84A14' },
+  { id: 'japanese-rail', name: 'Rail Signage', anchor: 'High-clarity transit timetable', canvas: '#F6F8F7', surface: '#FFFFFF', ink: '#0E1713', muted: '#4A5750', border: '#C9D3CE', accent: '#046C4E' },
+  { id: 'arch-monograph', name: 'Monograph', anchor: 'Printed museum catalog', canvas: '#F2EEE8', surface: '#FCF9F5', ink: '#181615', muted: '#605A55', border: '#DDD5CA', accent: '#8A3B12' },
+  { id: 'newsprint-desk', name: 'Broadsheet', anchor: 'Morning financial edition', canvas: '#F4F1E8', surface: '#FDFAF2', ink: '#111111', muted: '#524F49', border: '#CBC3B4', accent: '#9B1C1C' },
+  { id: 'tactical-oled', name: 'Cockpit Dark', anchor: 'Low-glare instrument panel', canvas: '#111211', surface: '#1A1C1A', ink: '#ECECE6', muted: '#9A9D95', border: '#2D302C', accent: '#E59F00' },
+  { id: 'phosphor-lab', name: 'Phosphor Bench', anchor: 'Oscilloscope lab console', canvas: '#0F1311', surface: '#161C19', ink: '#E4ECE7', muted: '#8E9C94', border: '#26322C', accent: '#39A96B' },
+  { id: 'bauhaus-grid', name: 'Weimar Grid', anchor: 'Primary-balance print poster', canvas: '#F7F2E8', surface: '#FFFDF8', ink: '#121212', muted: '#4F4C46', border: '#121212', accent: '#C62828' },
+  { id: 'clinical-lab', name: 'Optical Lab', anchor: 'Precision calibration sheet', canvas: '#F4F6F7', surface: '#FFFFFF', ink: '#131A1D', muted: '#4E5B61', border: '#D1DAE0', accent: '#0E5A60' },
+  { id: 'warm-vellum', name: 'Warm Vellum', anchor: 'Independent technical journal', canvas: '#F6F1EA', surface: '#FCFAF6', ink: '#1E1A16', muted: '#64594E', border: '#DCD1C3', accent: '#2E4C6A' },
 ];
 
 const SLOP_SAMPLE = `<section class="hero" style="background: linear-gradient(135deg, #6366f1, #a855f7);"> <!-- viber-ignore -->
@@ -117,6 +117,29 @@ function runLiveScan() {
     }
   }
 
+  // File-level second-order AI slop checks (matching src/core/scanner.mjs)
+  const lines = text.split(/\r?\n/);
+  const seqHits = lines.filter((l) => !l.includes('viber-ignore') && />\s*(?:0[1-9]|1[0-9])\s*·\s*[A-Za-z]|>\s*STEP\s+0[1-9]\b/i.test(l));
+  if (seqHits.length >= 3 && !hitMap.has('SLOP-008')) {
+    hitMap.set('SLOP-008', {
+      id: 'SLOP-008',
+      sev: 'low',
+      pts: 3,
+      label: `Repetitive sequential eyebrow numbering (${seqHits.length}×)`,
+      hint: 'Drop decorative 01 · / STEP 01 prefixes unless sequence order genuinely matters.',
+    });
+  }
+  const monoLines = lines.filter((l) => !l.includes('viber-ignore') && /font(?:-family)?\s*:[^;\n]*(?:var\(--mono\)|ui-monospace|JetBrains\s+Mono|SFMono)/i.test(l));
+  if (monoLines.length >= 7 && !hitMap.has('SLOP-010')) {
+    hitMap.set('SLOP-010', {
+      id: 'SLOP-010',
+      sev: 'low',
+      pts: 3,
+      label: `Monospace overuse (${monoLines.length} declarations)`,
+      hint: 'Restrict monospace to code, commands, IDs, and tabular numbers.',
+    });
+  }
+
   const hits = [...hitMap.values()];
   let score = 100 - hits.reduce((sum, h) => sum + h.pts, 0);
   if (hits.some((h) => h.sev === 'critical' || h.category === 'secrets')) score = Math.min(score, 45);
@@ -130,14 +153,14 @@ function runLiveScan() {
   liveVerdict.textContent = verdict;
 
   if (hits.length === 0) {
-    findingsList.replaceChildren(el('li', 'finding-ok', 'Zero anti-slop defects detected in current snippet.'));
+    findingsList.replaceChildren(el('li', 'finding-ok', 'No defects detected.'));
   } else {
     findingsList.replaceChildren(...hits.map((h) => {
       const li = el('li', `sev-${h.sev}`);
       li.append(
-        el('strong', 'mono', h.id),
-        document.createTextNode(` · ${h.label} `),
-        el('span', 'mono subtle', `(-${h.pts})`),
+        el('strong', 'rule-id', h.id),
+        document.createTextNode(` ${h.label} `),
+        el('span', 'subtle num', `(-${h.pts})`),
       );
       if (h.hint) li.title = h.hint;
       return li;
@@ -147,16 +170,16 @@ function runLiveScan() {
 
 codeInput.value = SLOP_SAMPLE;
 codeInput.addEventListener('input', runLiveScan);
-document.getElementById('load-slop').addEventListener('click', () => { codeInput.value = SLOP_SAMPLE; runLiveScan(); notify('Loaded Slop Fixture'); });
-document.getElementById('load-craft').addEventListener('click', () => { codeInput.value = CRAFT_SAMPLE; runLiveScan(); notify('Loaded Craft Fixture'); });
+document.getElementById('load-slop').addEventListener('click', () => { codeInput.value = SLOP_SAMPLE; runLiveScan(); notify('Loaded slop fixture'); });
+document.getElementById('load-craft').addEventListener('click', () => { codeInput.value = CRAFT_SAMPLE; runLiveScan(); notify('Loaded craft fixture'); });
 document.getElementById('clear-input').addEventListener('click', () => { codeInput.value = ''; runLiveScan(); });
 document.getElementById('copy-share-card').addEventListener('click', () => {
-  const card = `Russells-Viber Anti-Slop Audit: ${lastAudit.score}/100 (${lastAudit.grade}) · ${lastAudit.count} defect(s) caught.\nnpx russells-viber init`;
-  copyText(card, 'Copied share card ✓');
+  const card = `Russells-Viber Audit: ${lastAudit.score}/100 (${lastAudit.grade}) · ${lastAudit.count} finding(s).\nnpm i -g github:vamshiganesh/Russells-Viber`;
+  copyText(card, 'Copied summary');
 });
 runLiveScan();
 
-// 10-Style Matrix
+// Visual Directions
 const styleGrid = document.getElementById('style-grid');
 const selectedName = document.getElementById('selected-style-name');
 const demoAnchor = document.getElementById('demo-anchor');
@@ -166,7 +189,7 @@ let activeStyle = STYLES[0];
 
 function selectStyle(style) {
   activeStyle = style;
-  selectedName.textContent = style.name.toUpperCase();
+  selectedName.textContent = style.name;
   demoAnchor.textContent = style.anchor;
   sliceDemo.style.setProperty('--d-canvas', style.canvas);
   sliceDemo.style.setProperty('--d-ink', style.ink);
@@ -201,8 +224,8 @@ STYLES.forEach((s) => {
 });
 selectStyle(STYLES[0]);
 
-document.getElementById('copy-style-tokens').addEventListener('click', () => copyText(tokenOut.textContent, 'Copied tokens.json ✓'));
-document.getElementById('demo-action-btn').addEventListener('click', () => notify(`Checkpoint tagged in ${activeStyle.name}`));
+document.getElementById('copy-style-tokens').addEventListener('click', () => copyText(tokenOut.textContent, 'Copied tokens.json'));
+document.getElementById('demo-action-btn').addEventListener('click', () => notify(`Previewed ${activeStyle.name}`));
 document.getElementById('apply-page-theme').addEventListener('click', () => {
   const r = document.documentElement.style;
   r.setProperty('--canvas', activeStyle.canvas);
@@ -216,14 +239,16 @@ document.getElementById('apply-page-theme').addEventListener('click', () => {
 document.getElementById('reset-page-theme').addEventListener('click', () => {
   const r = document.documentElement.style;
   ['--canvas', '--surface', '--ink', '--muted', '--border', '--accent'].forEach((k) => r.removeProperty(k));
-  notify('Restored Braun / Swiss default');
+  notify('Restored default theme');
 });
 
-// Protocol Arsenal
+// Protocol Library
 const protocolGrid = document.getElementById('protocol-grid');
 const protocolSearch = document.getElementById('protocol-search');
 let originFilter = 'all';
 let phaseFilter = 'all';
+
+const ORIGIN_LABEL = { 'anti-slop': 'Anti-Slop', 'slop-slayer': 'Security', superhuman: 'Beyond-Human', velocity: 'Velocity' };
 
 function renderProtocols() {
   const q = protocolSearch.value.trim().toLowerCase();
@@ -235,10 +260,8 @@ function renderProtocols() {
   });
 
   if (filtered.length === 0) {
-    const empty = el('div', 'panel', 'No protocols match that filter.');
+    const empty = el('div', 'panel subtle', 'No protocols match that filter.');
     empty.style.padding = '16px';
-    empty.style.fontFamily = 'var(--mono)';
-    empty.style.fontSize = '12px';
     protocolGrid.replaceChildren(empty);
     return;
   }
@@ -247,17 +270,17 @@ function renderProtocols() {
     const card = el('article', 'proto-card');
     const tagCls = p.origin === 'anti-slop' ? 'proto-tag-as' : p.origin === 'slop-slayer' ? 'proto-tag-ss' : p.origin === 'superhuman' ? 'proto-tag-bh' : 'proto-tag-vl';
     const top = el('div', 'proto-top');
-    top.append(el('span', '', p.phase.toUpperCase()), el('span', tagCls, p.origin.toUpperCase()));
+    const phaseLabel = p.phase.charAt(0).toUpperCase() + p.phase.slice(1);
+    top.append(el('span', '', phaseLabel), el('span', tagCls, ORIGIN_LABEL[p.origin] || p.origin));
     card.appendChild(top);
-    if (p.codename) card.appendChild(el('div', 'proto-codename', `// ${p.codename}`));
     card.append(
       el('h3', '', p.title),
       el('p', 'proto-when', p.when),
       el('p', 'proto-text', p.prompt),
     );
-    const copyBtn = el('button', 'btn btn-sm', 'Copy Prompt');
+    const copyBtn = el('button', 'btn btn-sm', 'Copy prompt');
     copyBtn.type = 'button';
-    copyBtn.addEventListener('click', () => copyText(p.prompt, `Copied: ${p.id}`));
+    copyBtn.addEventListener('click', () => copyText(p.prompt, `Copied ${p.id}`));
     card.appendChild(copyBtn);
     return card;
   }));
@@ -301,9 +324,9 @@ document.querySelectorAll('[data-action="top"]').forEach((el) => {
 const chameleonBtn = document.getElementById('chameleon-toggle');
 chameleonBtn.addEventListener('click', () => {
   const isCockpit = document.body.classList.toggle('cockpit');
-  chameleonBtn.textContent = isCockpit ? 'Novice Mode' : 'Cockpit Mode';
+  chameleonBtn.textContent = isCockpit ? 'Standard' : 'Cockpit';
   chameleonBtn.classList.toggle('chameleon-active', isCockpit);
-  notify(isCockpit ? 'Chameleon-UI: Power-User Cockpit ON' : 'Chameleon-UI: Focused Novice Mode ON');
+  notify(isCockpit ? 'Compact layout enabled' : 'Standard layout enabled');
 });
 
 // ~ Dev Tuning Panel

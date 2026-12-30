@@ -505,6 +505,15 @@ export const PROTOCOLS = [
     when: 'Shipping one domain core with live-switching Novice & Power-User Cockpit views.',
     prompt: 'Stop building one static compromise UI. Architect this app as a Chameleon-UI separating core domain actions from presentation views: support instant live switching between (1) Focused Novice Mode (guided, progressive disclosure), (2) Power-User Cockpit Mode (high density, keyboard-first, bulk actions), and (3) Dynamic Custom Views safely assembled from verified primitives.',
   },
+  {
+    id: 'second-order-slop',
+    codename: 'Beige-Mono-Rehab',
+    phase: 'taste',
+    origin: 'anti-slop',
+    title: 'Second-Order AI Slop Audit',
+    when: 'Catching "anti-slop slop" — when agents trade purple gradients for beige monospace wireframe soup.',
+    prompt: 'Audit this UI for second-order AI tells, not just purple gradients: (1) strip repetitive 01 · / 02 · / STEP 01 eyebrow numbering; (2) cut chained middle-dot uppercase labels (A · B · C); (3) restrict monospace strictly to code, commands, IDs, and tabular numbers—never buttons, headings, or body prose; (4) replace Space Grotesk / JetBrains Mono / Inter defaults with intentional voice; (5) eliminate nested box-in-box cards with equal-height empty voids—use whitespace, single hairlines, or distinct spatial layouts; (6) delete verbose captions that explain obvious controls or congratulate the design.',
+  },
 ];
 
 export function findProtocol(query) {

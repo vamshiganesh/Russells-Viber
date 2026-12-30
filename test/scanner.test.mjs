@@ -148,6 +148,34 @@ test('supports calm mode formatting without codename prefixes', () => {
   assert.equal(verdictForScore(98, { calm: true }), 'PASS — CLEAN');
 });
 
+test('detects second-order AI slop (Beige-Mono-Rehab rules SLOP-007..010 and COPY-004)', () => {
+  const html = [
+    '<style>',
+    '  --sans: "Space Grotesk", sans-serif;',
+    '  --mono: "JetBrains Mono", monospace;',
+    '  .a { font: 12px var(--mono); }',
+    '  .b { font: 12px var(--mono); }',
+    '  .c { font: 12px var(--mono); }',
+    '  .d { font: 12px var(--mono); }',
+    '  .e { font: 12px var(--mono); }',
+    '  .f { font: 12px var(--mono); }',
+    '  .g { font: 12px var(--mono); }',
+    '</style>',
+    '<p class="eyebrow">OPEN-SOURCE · ZERO DEPS · MIT</p>',
+    '<p>Zero purple gradients. Zero SaaS templates.</p>',
+    '<span class="tag">01 · ONE</span>',
+    '<span class="tag">02 · TWO</span>',
+    '<span class="tag">03 · THREE</span>',
+  ].join('\n');
+
+  const ids = new Set(scanCodeText(html, 'beige.html').map((f) => f.ruleId));
+  assert.ok(ids.has('SLOP-007'));
+  assert.ok(ids.has('SLOP-008'));
+  assert.ok(ids.has('SLOP-009'));
+  assert.ok(ids.has('SLOP-010'));
+  assert.ok(ids.has('COPY-004'));
+});
+
 test('renders valid SARIF 2.1.0 report and supports scanFiles subset', () => {
   const ignoredAtRoot = scanFiles(['examples/slop-to-craft/slop-sample/index.html'], process.cwd(), { mode: 'staged' });
   assert.equal(ignoredAtRoot.scannedFiles, 0, 'root .viberignore must apply to scanFiles');

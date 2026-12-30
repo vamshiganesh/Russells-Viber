@@ -111,6 +111,26 @@ export const TEXT_RULES = [
     rx: /font-family\s*:\s*['"]?Inter['"]?/i,
   },
   {
+    id: 'SLOP-007',
+    category: 'taste',
+    severity: 'low',
+    penalty: 3,
+    title: '[Beige-Mono-Rehab] Overused AI font cliché (Space Grotesk / JetBrains Mono / Syne)',
+    hint: 'Reach for domain-native system, editorial serif, or humanist grotesk stacks instead of default AI font pairs.',
+    exts: UI_EXTS,
+    rx: /--(?:sans|mono|font(?:-[a-z]+)?)\s*:[^;\n]*(?:Space\s+Grotesk|Plus\s+Jakarta\s+Sans|Syne|JetBrains\s+Mono)|font-family\s*:[^;\n]*(?:Space\s+Grotesk|Plus\s+Jakarta\s+Sans|Syne|JetBrains\s+Mono)/i,
+  },
+  {
+    id: 'SLOP-009',
+    category: 'taste',
+    severity: 'low',
+    penalty: 3,
+    title: '[Beige-Mono-Rehab] Middle-dot eyebrow stuffing (A · B · C)',
+    hint: 'Say one clear thing per label instead of chaining uppercase fragments with middle dots.',
+    exts: new Set(['.html', '.htm', '.jsx', '.tsx', '.vue', '.svelte', '.astro']),
+    rx: /(?:eyebrow|card-bar|card-head|meta|label)[^>]*>[^<]*·[^<]*·[^<]*</i,
+  },
+  {
     id: 'COPY-001',
     category: 'copy',
     severity: 'high',
@@ -139,6 +159,16 @@ export const TEXT_RULES = [
     hint: 'Cut filler hype words. Say concretely what the tool measures, builds, or prevents.',
     exts: UI_EXTS,
     rx: /\b(?:supercharge\s+your|elevate\s+your|unlock\s+the\s+power|seamless(?:ly)?\s+(?:workflow|experience|integration)|next-gen(?:eration)?\s+platform|revolutionize\s+the\s+way)\b/i,
+  },
+  {
+    id: 'COPY-004',
+    category: 'copy',
+    severity: 'low',
+    penalty: 3,
+    title: '[Beige-Mono-Rehab] Verbose self-narrating UI meta-copy',
+    hint: 'Cut instructional captions explaining obvious UI or boasting about what the UI avoids.',
+    exts: new Set(['.html', '.htm', '.jsx', '.tsx', '.vue', '.svelte', '.astro']),
+    rx: /\b(?:Zero purple gradients|Zero SaaS templates|Escape the statistical mean|in one screen\.?\s*Press)\b/i,
   },
   {
     id: 'CLICK-001',
@@ -468,6 +498,55 @@ export function scanCodeText(text, filename = 'snippet.html', { ignoreRules = []
           excerpt: gm[0].replace(/\s+/g, ' ').trim().slice(0, 100),
         });
       }
+    }
+  }
+
+  // Second-order AI slop file-level heuristics (sequential eyebrow numbering & monospace overuse)
+  if (!ignored.has('SLOP-008') && new Set(['.html', '.htm', '.jsx', '.tsx', '.vue', '.svelte', '.astro']).has(ext)) {
+    const seqHits = [];
+    for (let i = 0; i < lines.length; i += 1) {
+      if (lines[i].includes('viber-ignore')) continue;
+      if (/>\s*(?:0[1-9]|1[0-9])\s*·\s*[A-Za-z]|>\s*STEP\s+0[1-9]\b/i.test(lines[i])) {
+        seqHits.push(i + 1);
+      }
+    }
+    if (seqHits.length >= 3) {
+      findings.push({
+        ruleId: 'SLOP-008',
+        category: 'taste',
+        severity: 'low',
+        penalty: 3,
+        title: `[Beige-Mono-Rehab] Repetitive sequential eyebrow numbering (${seqHits.length}×)`,
+        hint: 'Drop decorative 01 · / STEP 01 prefixes unless sequence order genuinely matters.',
+        file: filename,
+        line: seqHits[0],
+        excerpt: `${seqHits.length} numbered labels (lines ${seqHits.slice(0, 4).join(', ')})`,
+      });
+    }
+  }
+
+  if (!ignored.has('SLOP-010') && new Set(['.css', '.scss', '.html', '.htm']).has(ext)) {
+    let monoLines = 0;
+    let firstLine = 1;
+    for (let i = 0; i < lines.length; i += 1) {
+      if (lines[i].includes('viber-ignore')) continue;
+      if (/font(?:-family)?\s*:[^;\n]*(?:var\(--mono\)|ui-monospace|JetBrains\s+Mono|SFMono)/i.test(lines[i])) {
+        if (monoLines === 0) firstLine = i + 1;
+        monoLines += 1;
+      }
+    }
+    if (monoLines >= 7) {
+      findings.push({
+        ruleId: 'SLOP-010',
+        category: 'taste',
+        severity: 'low',
+        penalty: 3,
+        title: `[Beige-Mono-Rehab] Monospace overuse (${monoLines} declarations)`,
+        hint: 'Restrict monospace to code, commands, IDs, and tabular numbers — keep buttons, headings, and prose in sans or serif.',
+        file: filename,
+        line: firstLine,
+        excerpt: `${monoLines} monospace declarations collapse typographic hierarchy`,
+      });
     }
   }
 

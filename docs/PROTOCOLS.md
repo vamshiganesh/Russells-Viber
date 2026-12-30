@@ -1,6 +1,6 @@
-# Unified Protocol Codex (53 Protocols)
+# Unified Protocol Codex (54 Protocols)
 
-Generated directly from src/protocols/registry.mjs — **16 Anti-Slop** + **23 Velocity** + **9 Slop-Slayer Security** + **5 Beyond-Human-Dev**.
+Generated directly from src/protocols/registry.mjs — **17 Anti-Slop** + **23 Velocity** + **9 Slop-Slayer Security** + **5 Beyond-Human-Dev**.
 
 ## 01 · Kickoff & Architecture
 
@@ -282,4 +282,9 @@ Generated directly from src/protocols/registry.mjs — **16 Anti-Slop** + **23 V
 **When:** Shipping one domain core with live-switching Novice & Power-User Cockpit views.
 
 > Stop building one static compromise UI. Architect this app as a Chameleon-UI separating core domain actions from presentation views: support instant live switching between (1) Focused Novice Mode (guided, progressive disclosure), (2) Power-User Cockpit Mode (high density, keyboard-first, bulk actions), and (3) Dynamic Custom Views safely assembled from verified primitives.
+
+### Second-Order AI Slop Audit (second-order-slop · // Beige-Mono-Rehab)
+**When:** Catching "anti-slop slop" — when agents trade purple gradients for beige monospace wireframe soup.
+
+> Audit this UI for second-order AI tells, not just purple gradients: (1) strip repetitive 01 · / 02 · / STEP 01 eyebrow numbering; (2) cut chained middle-dot uppercase labels (A · B · C); (3) restrict monospace strictly to code, commands, IDs, and tabular numbers—never buttons, headings, or body prose; (4) replace Space Grotesk / JetBrains Mono / Inter defaults with intentional voice; (5) eliminate nested box-in-box cards with equal-height empty voids—use whitespace, single hairlines, or distinct spatial layouts; (6) delete verbose captions that explain obvious controls or congratulate the design.
 
