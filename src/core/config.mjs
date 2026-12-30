@@ -49,6 +49,7 @@ export function loadProjectConfig(rootDir) {
     maxFileLines: 950,
     ignoreRules: [],
     ignorePaths: [],
+    calm: false,
   };
   const file = getConfigPath(rootDir);
   if (!exists(file)) return defaults;
@@ -59,5 +60,6 @@ export function loadProjectConfig(rootDir) {
     maxFileLines: typeof raw.maxFileLines === 'number' && raw.maxFileLines > 0 ? raw.maxFileLines : defaults.maxFileLines,
     ignoreRules: Array.isArray(raw.ignoreRules) ? raw.ignoreRules.map(String) : [],
     ignorePaths: Array.isArray(raw.ignorePaths) ? raw.ignorePaths.map(String) : [],
+    calm: Boolean(raw.calm),
   };
 }

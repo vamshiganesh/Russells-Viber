@@ -81,9 +81,9 @@ export function createPrecookCheckpoint(name, cwd = process.cwd()) {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const tag = `precook-${slug}-${stamp}`;
 
-  const status = getStatusShort(cwd);
+  const status = getStatusShort(cwd).filter((line) => !line.slice(3).replace(/^"|"$/g, '').startsWith('.viber/'));
   if (status.length > 0) {
-    const addRes = runGit(['add', '-A'], cwd);
+    const addRes = runGit(['add', '-A', '--', '.', ':!.viber'], cwd);
     if (!addRes.ok) return { ok: false, error: addRes.stderr || 'git add failed' };
     const commitRes = runGit(['commit', '-m', `chore(precook): checkpoint ${slug}`], cwd);
     if (!commitRes.ok) {

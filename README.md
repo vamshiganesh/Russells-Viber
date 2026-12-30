@@ -100,8 +100,8 @@ Short commands you type every day. Unhinged codenames you quote in PRs.
 | Command | What It Actually Does |
 | :--- | :--- |
 | `viber init` | Bootstraps anchors + compiles rules for all 6 AI agents |
-| `viber scan [dir]` | Static heuristic Anti-Slop + **Slop-Slayer** audit (`--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
-| `viber deps [--online]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
+| `viber scan [dir]` | Static heuristic Anti-Slop + **Slop-Slayer** audit (`--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--calm`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
+| `viber deps [--online] [--calm]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
 | `viber precook [name]` | Commits pending work & tags a clean Git checkpoint (`list`, `rollback <tag>`) |
 | `viber notepad [on\|off\|add]` | Hard read-only brainstorm lock + timestamped capture in `.viber/notepad.md` |
 | `viber handoff` | Emits a tight `<400`-word `HANDOFF.md` baton from live Git log, invariants & todos |

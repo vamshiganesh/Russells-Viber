@@ -26,6 +26,7 @@
     "scan:slop": "node ./bin/viber.mjs scan ./examples/slop-to-craft/slop-sample",
     "scan:craft": "node ./bin/viber.mjs scan ./examples/slop-to-craft/craft-sample --strict",
     "doctor": "node ./bin/viber.mjs doctor",
+    "sync:site": "node ./scripts/sync-site.mjs",
     "site": "node -e \"console.log('Open site/index.html directly or run: npx serve site')\""
   },
   "keywords": [

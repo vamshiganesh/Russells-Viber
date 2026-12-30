@@ -1,7 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { scanCodeText, scanDirectory, scanFiles, renderScoreCardAscii, renderBadgeSvg, renderSarifReport } from '../src/core/scanner.mjs';
+import {
+  scanCodeText,
+  scanDirectory,
+  scanFiles,
+  renderScoreCardAscii,
+  renderBadgeSvg,
+  renderSarifReport,
+  formatRuleTitle,
+  verdictForScore,
+} from '../src/core/scanner.mjs';
 
 test('detects visual slop clichés (gradient, blur, neon glow, Inter)', () => {
   const sample = [
@@ -18,7 +27,7 @@ test('detects visual slop clichés (gradient, blur, neon glow, Inter)', () => {
   assert.ok(ids.has('SLOP-005'));
 });
 
-test('detects multiline CSS gradients and comment-only JSX click handlers', () => {
+test('detects multiline CSS gradients, CSS-var purple gradients, and comment-only JSX click handlers', () => {
   const css = [
     '.hero {',
     '  background: linear-gradient(',
@@ -30,6 +39,10 @@ test('detects multiline CSS gradients and comment-only JSX click handlers', () =
   ].join('\n');
   const cssFindings = scanCodeText(css, 'multi.css');
   assert.ok(cssFindings.some((f) => f.ruleId === 'SLOP-001' && f.line === 2));
+
+  const varCss = ':root { --brand: #8b5cf6; }\n.banner { background: linear-gradient(90deg, var(--brand), #111); }';
+  const varFindings = scanCodeText(varCss, 'vars.css');
+  assert.ok(varFindings.some((f) => f.ruleId === 'SLOP-001' && f.line === 2));
 
   const safeCss = '.ok { background: linear-gradient(90deg, #faf9f5, #141413); color: purple; }';
   assert.equal(scanCodeText(safeCss, 'safe.css').filter((f) => f.ruleId === 'SLOP-001').length, 0);
@@ -86,25 +99,53 @@ test('respects viber-ignore, viber-ignore-file, and ignoreRules', () => {
   assert.equal(ruleIgnored.length, 0);
 });
 
-test('detects Slop-Slayer security and test-cheating rules including DOM XSS sinks', () => {
+test('detects Slop-Slayer security, evasion patterns, and test-cheating rules', () => {
   const jsIds = new Set(
     scanCodeText(
-      'const x = eval("1+1");\nconst h = { dangerouslySetInnerHTML: {} };\nel.innerHTML = user;\ndocument.write(user);',
+      [
+        'const x = eval("1+1");',
+        'const e = window["eval"];',
+        'const h = { dangerouslySetInnerHTML: {} };',
+        'el.innerHTML = user;',
+        'el["inner" + "HTML"] = user;',
+        'exec(`ls ${user}`);',
+        'const q = `SELECT * FROM users WHERE id = ${id}`;',
+      ].join('\n'),
       'app.jsx',
     ).map((f) => f.ruleId),
   );
   assert.ok(jsIds.has('GOBLIN-001'));
   assert.ok(jsIds.has('GOBLIN-002'));
   assert.ok(jsIds.has('GOBLIN-004'));
+  assert.ok(jsIds.has('GOBLIN-006'));
+  assert.ok(jsIds.has('AMNESIA-002'));
 
-  const pyIds = new Set(scanCodeText('data = pickle.loads(raw)', 'loader.py').map((f) => f.ruleId));
+  const pyIds = new Set(
+    scanCodeText(
+      [
+        'data = pickle.loads(raw)',
+        'subprocess.run(cmd, shell=True)',
+        'doc = yaml.load(raw)',
+        'q = f"DELETE FROM items WHERE id = {item_id}"',
+      ].join('\n'),
+      'loader.py',
+    ).map((f) => f.ruleId),
+  );
   assert.ok(pyIds.has('GOBLIN-003'));
+  assert.ok(pyIds.has('GOBLIN-005'));
+  assert.ok(pyIds.has('AMNESIA-002'));
 
   const sqlIds = new Set(scanCodeText('CREATE POLICY open_all ON items USING (true);', 'schema.sql').map((f) => f.ruleId));
   assert.ok(sqlIds.has('AMNESIA-001'));
 
   const testIds = new Set(scanCodeText('test.skip("broken check", () => {});', 'app.test.mjs').map((f) => f.ruleId));
   assert.ok(testIds.has('POLY-001'));
+});
+
+test('supports calm mode formatting without codename prefixes', () => {
+  assert.equal(formatRuleTitle('[Paranoid-Goblin] Unsafe DOM HTML sink', true), 'Unsafe DOM HTML sink');
+  assert.equal(verdictForScore(40, { calm: true }), 'CRITICAL — FIX REQUIRED');
+  assert.equal(verdictForScore(98, { calm: true }), 'PASS — CLEAN');
 });
 
 test('renders valid SARIF 2.1.0 report and supports scanFiles subset', () => {

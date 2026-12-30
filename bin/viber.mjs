@@ -49,7 +49,7 @@ function showHelp() {
   console.log(`    viber <command> [options]\n`);
   console.log(`  ${c.bold('COMMANDS')}`);
   console.log(`    ${c.accent('init')}      [--agents all|claude,codex,cursor,copilot,gemini,windsurf] [--force]`);
-  console.log(`    ${c.accent('scan')}      [dir] [--staged] [--diff[=ref]] [--strict] [--min N] [--no-state] [--quiet]`);
+  console.log(`    ${c.accent('scan')}      [dir] [--staged] [--diff[=ref]] [--strict] [--min N] [--no-state] [--quiet] [--calm]`);
   console.log(`              [--card] [--json] [--md] [--sarif] [--badge out.svg] [--ignore-rule ID,ID] [--all]`);
   console.log(`    ${c.accent('precook')}   [name] | list | rollback <tag> [--hard]`);
   console.log(`    ${c.accent('notepad')}   [on|off|status|add <note...>]`);
@@ -60,12 +60,12 @@ function showHelp() {
   console.log(`    ${c.accent('styles')}    [--out .viber/style-matrix.html]`);
   console.log(`    ${c.accent('hook')}      [install [--force]|remove|status]`);
   console.log(`    ${c.accent('doctor')}    Verify workspace anchors, git, hook, config, and lock state`);
-  console.log(`    ${c.accent('deps')}      Slop-Squat Swatter — audit package.json [--online] [--json]\n`);
+  console.log(`    ${c.accent('deps')}      Slop-Squat Swatter — audit package.json [--online] [--json] [--calm]\n`);
   console.log(`  ${c.bold('EXAMPLES')}`);
   console.log(`    viber init`);
   console.log(`    viber scan --staged --no-state --strict`);
   console.log(`    viber scan --diff=origin/main --sarif > results.sarif`);
-  console.log(`    viber scan ./src --card --badge anti-slop.svg`);
+  console.log(`    viber scan ./src --calm --card --badge anti-slop.svg`);
   console.log(`    viber precook hero-redesign`);
   console.log(`    viber prompt gauntlet-loop\n`);
 }
@@ -99,6 +99,7 @@ async function main() {
         md: flags.md,
         sarif: flags.sarif,
         quiet: flags.quiet,
+        calm: Boolean(flags.calm),
         badge: flags.badge,
         all: flags.all,
         noState: Boolean(flags['no-state']),
@@ -137,7 +138,7 @@ async function main() {
     case 'doctor':
       return runDoctor();
     case 'deps':
-      return await runDeps({ online: flags.online, json: flags.json });
+      return await runDeps({ online: flags.online, json: flags.json, calm: Boolean(flags.calm) });
     default:
       console.error(`${c.err('UNKNOWN COMMAND')} "${cmd}". Run: viber --help`);
       return 2;

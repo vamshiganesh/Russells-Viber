@@ -6,6 +6,8 @@ import {
   renderBadgeSvg,
   renderMarkdownReport,
   renderSarifReport,
+  formatRuleTitle,
+  verdictForScore,
 } from '../core/scanner.mjs';
 import { getStagedFiles, getChangedFiles, isGitRepo } from '../core/git.mjs';
 import { writeFileSafe, exists, findProjectRoot } from '../core/fs-utils.mjs';
@@ -16,6 +18,7 @@ export function runScan(args = {}) {
   const cwd = args.cwd || process.cwd();
   const rootDir = findProjectRoot(args.staged || args.diff ? cwd : path.resolve(args.target || cwd));
   const cfg = loadProjectConfig(rootDir);
+  const calm = Boolean(args.calm || cfg.calm);
 
   const cliIgnoreRules = args.ignoreRule
     ? String(args.ignoreRule).split(',').map((s) => s.trim()).filter(Boolean)
@@ -64,6 +67,14 @@ export function runScan(args = {}) {
     });
   }
 
+  if (calm) {
+    report = {
+      ...report,
+      verdict: verdictForScore(report.score, { calm: true }),
+      findings: report.findings.map((f) => ({ ...f, title: formatRuleTitle(f.title, true) })),
+    };
+  }
+
   // Save latest scan score into project state unless --no-state is passed
   if (!args.noState && !args.staged && exists(path.join(rootDir, '.viber'))) {
     saveState(rootDir, {
@@ -93,7 +104,7 @@ export function runScan(args = {}) {
     console.log(`${report.score}/100 (${report.grade}) · ${report.scannedFiles} files · ${report.findings.length} findings`);
   } else {
     const scopeLabel = report.mode === 'dir' ? `${report.scannedFiles} files · ${report.totalLines} lines` : `${report.mode} · ${report.scannedFiles} files · ${report.totalLines} lines`;
-    console.log(header('Anti-Slop Audit', scopeLabel));
+    console.log(header(calm ? 'Code Quality Audit' : 'Anti-Slop Audit', scopeLabel));
     const scoreTone = report.score >= 85 ? c.ok : report.score >= 65 ? c.warn : c.err;
     console.log(
       `  ${scoreTone(c.bold(`${report.score}/100`))}  ${c.bold(`GRADE ${report.grade}`)}  ${c.muted('·')}  ${report.verdict}`,
@@ -107,7 +118,7 @@ export function runScan(args = {}) {
 
     if (report.findings.length > 0) {
       console.log('');
-      console.log(`  ${c.bold('DEFECTS')} (${report.findings.length})`);
+      console.log(`  ${c.bold(calm ? 'ISSUES' : 'DEFECTS')} (${report.findings.length})`);
       const shown = report.findings.slice(0, args.all ? report.findings.length : 12);
       for (const f of shown) {
         const sev =
@@ -132,7 +143,7 @@ export function runScan(args = {}) {
       console.log(`  ${c.ok('■ NOTHING TO AUDIT.')} ${c.muted('No changed scannable files found.')}`);
     } else {
       console.log('');
-      console.log(`  ${c.ok('■ ZERO DEFECTS DETECTED.')} ${c.muted('No slop, dead clicks, or leaked secrets found.')}`);
+      console.log(`  ${c.ok('■ ZERO DEFECTS DETECTED.')} ${c.muted(calm ? 'All checks passed.' : 'No slop, dead clicks, or leaked secrets found.')}`);
     }
 
     if (args.badge) {

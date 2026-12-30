@@ -14,7 +14,7 @@ const UI_EXTS = new Set(['.html', '.htm', '.css', '.scss', '.sass', '.less', '.j
 const HEX_RX = /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g;
 
 // Build sensitive patterns without embedding literal fake tokens that look like real secrets.
-const SECRET_RULES = [
+export const SECRET_RULES = [
   {
     id: 'SEC-001',
     title: '[Pants-On-Before-Prod] Hardcoded OpenAI-style API key',
@@ -59,7 +59,7 @@ const SECRET_RULES = [
   },
 ];
 
-const TEXT_RULES = [
+export const TEXT_RULES = [
   {
     id: 'SLOP-001',
     category: 'taste',
@@ -195,10 +195,10 @@ const TEXT_RULES = [
     category: 'secrets',
     severity: 'high',
     penalty: 10,
-    title: '[Paranoid-Goblin] Dynamic code execution (eval / new Function)',
-    hint: 'Ban eval() and new Function(); parse structured data with JSON.parse or safe evaluators.',
+    title: '[Paranoid-Goblin] Dynamic code execution (eval / new Function / alias)',
+    hint: 'Ban eval(), new Function(), and indirect eval aliases; use JSON.parse or safe evaluators.',
     exts: new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx']),
-    rx: /\b(?:eval\s*\(|new\s+Function\s*\()/,
+    rx: /\b(?:eval\s*\(|new\s+Function\s*\()|=\s*(?:window|globalThis|self)\s*\[\s*['"](?:eval|Function)['"]\s*\]|=\s*eval\b|\(\s*0\s*,\s*eval\s*\)/,
   },
   {
     id: 'GOBLIN-002',
@@ -228,7 +228,27 @@ const TEXT_RULES = [
     title: '[Paranoid-Goblin] Unsafe DOM HTML sink (innerHTML / outerHTML / document.write)',
     hint: 'Prefer textContent or DOM construction APIs; sanitize strictly if HTML is required.',
     exts: new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte']),
-    rx: /\.(?:innerHTML|outerHTML)\s*=(?!=)|\bdocument\.write(?:ln)?\s*\(/,
+    rx: /\.(?:innerHTML|outerHTML)\s*=(?!=)|\[\s*['"](?:innerHTML|outerHTML|inner['"]\s*\+\s*['"]HTML)['"]\s*\]\s*=(?!=)|\bdocument\.write(?:ln)?\s*\(/,
+  },
+  {
+    id: 'GOBLIN-005',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 10,
+    title: '[Paranoid-Goblin] Unsafe Python shell / YAML execution',
+    hint: 'Use subprocess argument lists without shell=True, avoid os.system, and use yaml.safe_load.',
+    exts: new Set(['.py']),
+    rx: /\bshell\s*=\s*True\b|\bos\.system\s*\(|\byaml\.load\s*\((?![^)]*SafeLoader)/,
+  },
+  {
+    id: 'GOBLIN-006',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 10,
+    title: '[Paranoid-Goblin] Interpolated Node command execution (exec / execSync)',
+    hint: 'Use execFile/spawn with an explicit argument array instead of shell string interpolation.',
+    exts: new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx']),
+    rx: /\bexec(?:Sync)?\s*\(\s*(?:`[^`]*\$\{|['"][^'"]*['"]\s*\+)/,
   },
   {
     id: 'AMNESIA-001',
@@ -239,6 +259,16 @@ const TEXT_RULES = [
     hint: 'Default-deny Row-Level Security and bind explicit owner_id = auth.uid() checks.',
     exts: new Set(['.sql']),
     rx: /USING\s*\(\s*true\s*\)/i,
+  },
+  {
+    id: 'AMNESIA-002',
+    category: 'secrets',
+    severity: 'high',
+    penalty: 10,
+    title: '[Bouncer-With-Amnesia] Interpolated SQL query string',
+    hint: 'Use parameterized placeholders ($1, ?) instead of interpolating variables into SQL.',
+    exts: new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.py']),
+    rx: /(?:`[^`]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*\$\{|f['"][^'"]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^'"]*\{)/i,
   },
   {
     id: 'POLY-001',
@@ -261,6 +291,11 @@ export const CATEGORY_MAX = {
   protocol: 10,
 };
 
+export function formatRuleTitle(title, calm = false) {
+  if (!calm) return title;
+  return String(title || '').replace(/^\[[^\]]+\]\s*/, '');
+}
+
 export function gradeForScore(score) {
   if (score >= 95) return 'A+';
   if (score >= 90) return 'A';
@@ -271,7 +306,14 @@ export function gradeForScore(score) {
   return 'F';
 }
 
-export function verdictForScore(score) {
+export function verdictForScore(score, { calm = false } = {}) {
+  if (calm) {
+    if (score >= 95) return 'PASS — CLEAN';
+    if (score >= 85) return 'PASS — MINOR ITEMS';
+    if (score >= 70) return 'REVIEW SUGGESTED';
+    if (score >= 50) return 'ACTION REQUIRED';
+    return 'CRITICAL — FIX REQUIRED';
+  }
   if (score >= 95) return 'CERTIFIED ANTI-SLOP';
   if (score >= 85) return 'SHIPPABLE CRAFT';
   if (score >= 70) return 'NEEDS SUBTRACTION PASS';
@@ -279,7 +321,7 @@ export function verdictForScore(score) {
   return 'POTEMKIN ALERT — REBUILD';
 }
 
-const MULTILINE_RULES = [
+export const MULTILINE_RULES = [
   {
     id: 'SLOP-001',
     category: 'taste',
@@ -390,6 +432,42 @@ export function scanCodeText(text, filename = 'snippet.html', { ignoreRules = []
         line: lineNum,
         excerpt: m[0].replace(/\s+/g, ' ').trim().slice(0, 100),
       });
+    }
+  }
+
+  // CSS custom property resolution pass (flags gradients referencing banned --var colors)
+  if (!ignored.has('SLOP-001') && UI_EXTS.has(ext)) {
+    const BANNED_COLOR_RX = /#(?:6366f1|8b5cf6|a855f7|7c3aed|9333ea|6d28d9|4f46e5|06b6d4|22d3ee|ec4899|d946ef)\b|\b(?:indigo|violet|purple|fuchsia|cyan)\b/i;
+    const bannedVars = new Set();
+    const varDeclRx = /(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}\n]+)/g;
+    let vm;
+    while ((vm = varDeclRx.exec(raw)) !== null) {
+      if (BANNED_COLOR_RX.test(vm[2])) bannedVars.add(vm[1]);
+    }
+    if (bannedVars.size > 0) {
+      const gradRx = /(?:linear|radial|conic)-gradient\(([^)]{0,360})\)/gi;
+      let gm;
+      while ((gm = gradRx.exec(raw)) !== null) {
+        const usedVars = [...gm[1].matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)].map((x) => x[1]);
+        const hitVar = usedVars.find((v) => bannedVars.has(v));
+        if (!hitVar) continue;
+        const lineNum = lineNumberAt(raw, gm.index);
+        if (lines[lineNum - 1]?.includes('viber-ignore')) continue;
+        const key = `SLOP-001::${lineNum}`;
+        if (seenKey.has(key)) continue;
+        seenKey.add(key);
+        findings.push({
+          ruleId: 'SLOP-001',
+          category: 'taste',
+          severity: 'high',
+          penalty: 10,
+          title: `Purple/indigo/cyan gradient cliché (via var(${hitVar}))`,
+          hint: 'Replace statistical-mean gradients with matte surface shifts and crisp 1px hairlines.',
+          file: filename,
+          line: lineNum,
+          excerpt: gm[0].replace(/\s+/g, ' ').trim().slice(0, 100),
+        });
+      }
     }
   }
 

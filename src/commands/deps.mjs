@@ -80,11 +80,12 @@ export async function runDeps(args = {}) {
     return missingOnline.length > 0 ? 1 : 0;
   }
 
-  console.log(header('Slop-Squat Swatter (Fake-ID Registry Check)', pkg.name || path.basename(rootDir)));
+  const title = args.calm ? 'Dependency Audit' : 'Slop-Squat Swatter (Fake-ID Registry Check)';
+  console.log(header(title, pkg.name || path.basename(rootDir)));
   console.log(`  Runtime deps: ${c.bold(String(Object.keys(deps).length))}  ·  Dev deps: ${c.bold(String(Object.keys(devDeps).length))}`);
 
   if (allEntries.length === 0) {
-    console.log(`\n  ${c.ok('■ ZERO DEPENDENCIES.')} ${c.muted('Nothing to slopsquat. Attack surface: nonexistent.')}`);
+    console.log(`\n  ${c.ok('■ ZERO DEPENDENCIES.')} ${c.muted(args.calm ? 'No third-party packages to audit.' : 'Nothing to slopsquat. Attack surface: nonexistent.')}`);
   } else if (warnings.length === 0 && missingOnline.length === 0) {
     console.log(`\n  ${c.ok('■ CLEAN BILL.')} ${c.muted('No unpinned wildcards, suspicious names, or install hooks found.')}`);
   }
@@ -94,7 +95,7 @@ export async function runDeps(args = {}) {
   }
 
   for (const r of onlineChecks) {
-    const tag = r.status === 'ok' ? c.ok('OK  ') : r.status === 'missing' ? c.err('FAKE') : c.warn('WARN');
+    const tag = r.status === 'ok' ? c.ok('OK  ') : r.status === 'missing' ? c.err(args.calm ? 'MISS' : 'FAKE') : c.warn('WARN');
     console.log(`  ${tag} ${c.bold(r.name)} — ${r.note}`);
   }
 

@@ -11,3 +11,12 @@
 - [x] Built dogfooded examples (`slop-sample`: 39/100 F → `craft-sample`: 100/100 A+)
 - [x] Crafted custom SVG README visuals, generated `docs/PROTOCOLS.md`, `docs/ARCHITECTURE.md`, `docs/CONTRIBUTING.md`, GitHub CI
 - [x] Passed all 10 automated tests (`npm test`)
+
+## v1.1 Production Hardening
+- [x] Expanded protocol registry to 53 unified protocols (12 CLI commands) and synced `goal.md`, `INVARIANTS.md`, `README.md`, and `site/index.html`
+- [x] Single-source `site/data.js` generated via `scripts/sync-site.mjs` (`npm run sync:site`) with deep-equality parity test (`test/parity.test.mjs`)
+- [x] Added `--staged`, `--diff[=ref]`, `--no-state`, `--sarif`, `--quiet`, `--calm`, `--ignore-rule`, `.viberrc.json`, and inline fix hints
+- [x] Upgraded scanner with multiline CSS/JSX rules, CSS custom-property gradient tracking, aliased `eval`/bracketed DOM sinks, `SEC-006`, `GOBLIN-004/005/006`, and `AMNESIA-002`
+- [x] Eliminated all 9 `innerHTML` sinks in `site/app.js`, `style-matrix-html.mjs`, and `tuning-panel.mjs`
+- [x] Hardened `viber hook install` (refuses overwriting foreign hooks without `--force` backup), ignored `.viber/` during scans & `precook`, and fixed dereferenced `precook list` commit SHAs
+- [x] Added `.viberignore` so the repository root passes its own strict audit at `100/100 (Grade A+)` in CI

@@ -130,6 +130,7 @@ export function renderShowroomHtml(projectName = 'Project') {
       });
     });
   </script>
+  <script src="./tuning-panel.js"></script>
 </body>
 </html>
 `;
