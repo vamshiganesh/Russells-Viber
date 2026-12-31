@@ -12,20 +12,23 @@ import { spawnSync } from 'node:child_process';
 
 const args = process.argv.slice(2);
 const localBin = path.resolve(process.cwd(), 'bin', 'viber.mjs');
+const isWin = process.platform === 'win32';
 const opts = { stdio: 'inherit', windowsHide: true };
 
 if (fs.existsSync(localBin)) {
   process.exit(spawnSync(process.execPath, [localBin, 'gate', ...args], opts).status ?? 0);
 }
 
-const rvCmd = process.platform === 'win32' ? 'rv.cmd' : 'rv';
-const globalCheck = spawnSync(rvCmd, ['--version'], { stdio: 'ignore', windowsHide: true });
+// Windows Node >= 20.12.2 requires shell: true to spawn .cmd wrappers (CVE-2024-27980).
+const cmdOpts = { ...opts, shell: isWin };
+const rvCmd = isWin ? 'rv.cmd' : 'rv';
+const globalCheck = spawnSync(rvCmd, ['--version'], { stdio: 'ignore', windowsHide: true, shell: isWin });
 if (globalCheck.status === 0) {
-  process.exit(spawnSync(rvCmd, ['gate', ...args], opts).status ?? 0);
+  process.exit(spawnSync(rvCmd, ['gate', ...args], cmdOpts).status ?? 0);
 }
 
-const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-const npxRes = spawnSync(npxCmd, ['--yes', 'russells-viber', 'gate', ...args], opts);
+const npxCmd = isWin ? 'npx.cmd' : 'npx';
+const npxRes = spawnSync(npxCmd, ['--yes', 'russells-viber', 'gate', ...args], cmdOpts);
 process.exit(npxRes.status ?? 0);
 `;
 

@@ -59,11 +59,13 @@ function emitBlock(format, reason, findingsSummary = '') {
 function runProjectTests(rootDir) {
   const pkg = readJsonSafe(path.join(rootDir, 'package.json'), null);
   if (!pkg?.scripts?.test) return { ok: true, output: '' };
-  const cmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  const isWin = process.platform === 'win32';
+  const cmd = isWin ? 'npm.cmd' : 'npm';
   const res = spawnSync(cmd, ['test'], {
     cwd: rootDir,
     encoding: 'utf8',
     windowsHide: true,
+    shell: isWin,
     timeout: 45000,
   });
   if (res.status === 0) return { ok: true, output: '' };

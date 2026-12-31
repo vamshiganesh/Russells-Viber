@@ -45,7 +45,8 @@ test('installAgentHooks merges non-destructively and is idempotent across Claude
     const gemini = JSON.parse(fs.readFileSync(path.join(tmp, '.gemini', 'settings.json'), 'utf8'));
     assert.equal(gemini.hooks.AfterAgent.length, 1);
     assert.equal(gemini.hooks.BeforeTool.length, 1);
-    assert.ok(fs.existsSync(path.join(tmp, '.viber', 'run-gate.mjs')));
+    const launcherSrc = fs.readFileSync(path.join(tmp, '.viber', 'run-gate.mjs'), 'utf8');
+    assert.match(launcherSrc, /shell:\s*isWin/);
 
     assert.deepEqual(detectAgentHooks(tmp).sort(), ['claude', 'cursor', 'gemini']);
   } finally {
