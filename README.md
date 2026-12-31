@@ -87,6 +87,10 @@ npm install -g github:vamshiganesh/Russells-Viber
 rv scan . --card
 rv scan . --security-only --strict   # hard CI gate (zero false positives on Inter/gradients)
 
+# Audit a live deployed URL in 2 seconds (zero Playwright — headers, cookies, dotfiles & JS bundles!)
+rv roast https://example.com --card
+rv roast http://localhost:3000 --allow-local --security-only
+
 # Opt-in workspace setup (clean .viber/ root + auto-detected IDE + Stop Hook!)
 rv init                              # installs Stop Hook for Claude/Cursor/Gemini automatically
 rv init --ide claude,cursor          # pick exact IDEs (pass --no-hooks to skip lifecycle hooks)
@@ -121,6 +125,7 @@ Short commands you type every day. Unhinged codenames you quote in PRs.
 | :--- | :--- |
 | `rv init` | Clean `.viber/` anchors + auto-detected IDE rules + lifecycle Stop Hooks (`--ide all\|claude,cursor`, `--root-files`, `--no-hooks`) |
 | `rv gate` | **Gauntlet Stop Hook** — blocks AI from finishing with security/dead-click defects (max 2 retries, `--format claude\|cursor\|gemini\|plain`, `--run-tests`, `--check-notepad`) |
+| `rv roast <url>` | **Zero-dep live URL audit** — checks security headers, cookie flags, exposed `/.env` & `/.git/HEAD`, served JS/CSS bundles (incl. `service_role` JWTs & `sk_live_` keys), SEO/UX & TTFB (`--allow-local`, `--security-only`, `--no-probes`, `--card`, `--md`, `--json`, `--badge`) |
 | `rv scan [dir]` | Dual **Security** vs **Craft** audit (`--security-only`, `--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--calm`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
 | `viber deps [--online] [--calm]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
 | `viber ghost [dir]` | **Ghost-User Swarm** — 5-persona static UX/a11y heat-map + Playwright synthetic focus-group packet |
