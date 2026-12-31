@@ -14,6 +14,7 @@ import { runDeps } from '../src/commands/deps.mjs';
 import { runGhost } from '../src/commands/ghost.mjs';
 import { runDrill } from '../src/commands/drill.mjs';
 import { runCut } from '../src/commands/cut.mjs';
+import { runGate } from '../src/commands/gate.mjs';
 import { PROTOCOLS } from '../src/protocols/registry.mjs';
 import { c, header } from '../src/core/ui.mjs';
 
@@ -51,16 +52,17 @@ function showHelp() {
   console.log(`  ${c.bold('USAGE')}`);
   console.log(`    viber <command> [options]\n`);
   console.log(`  ${c.bold('COMMANDS')}`);
-  console.log(`    ${c.accent('init')}      [--ide auto|all|claude,codex,cursor,copilot,gemini,windsurf] [--root-files] [--force]`);
+  console.log(`    ${c.accent('init')}      [--ide auto|all|claude,codex,cursor,copilot,gemini,windsurf] [--root-files] [--no-hooks] [--force]`);
   console.log(`    ${c.accent('scan')}      [dir] [--staged] [--diff[=ref]] [--security-only] [--strict] [--min N] [--no-state] [--quiet] [--calm]`);
   console.log(`              [--card] [--json] [--md] [--sarif] [--badge out.svg] [--ignore-rule ID,ID] [--all]`);
+  console.log(`    ${c.accent('gate')}      Stop-hook quality gate [--format plain|claude|cursor|gemini] [--strict-craft] [--run-tests] [--check-notepad]`);
   console.log(`    ${c.accent('precook')}   [name] | list | rollback <tag> [--hard]`);
   console.log(`    ${c.accent('notepad')}   [on|off|status|add <note...>]`);
   console.log(`    ${c.accent('handoff')}   [--out HANDOFF.md]`);
   console.log(`    ${c.accent('prompt')}    [list|search <q>|<id>] [--phase p] [--origin velocity|anti-slop|slop-slayer|superhuman|final-boss]`);
   console.log(`    ${c.accent('council')}   [target] [--out .viber/council-packet.md]`);
   console.log(`    ${c.accent('showroom')}  [--out .viber/showroom.html]`);
-  console.log(`    ${c.accent('styles')}    [--out .viber/style-matrix.html]`);
+  console.log(`    ${c.accent('styles')}    Matrix HTML · or: rv style [list|show <kit>|apply <kit>] [--out dir] [--force]`);
   console.log(`    ${c.accent('hook')}      [install [--force]|remove|status]`);
   console.log(`    ${c.accent('doctor')}    Verify workspace anchors, git, hook, config, and lock state`);
   console.log(`    ${c.accent('deps')}      Slop-Squat Swatter — audit package.json [--online] [--json] [--calm]`);
@@ -96,7 +98,19 @@ async function main() {
         agents: flags.agents,
         ide: flags.ide,
         rootFiles: Boolean(flags['root-files']),
+        noHooks: Boolean(flags['no-hooks']),
         force: flags.force,
+        json: flags.json,
+      });
+    case 'gate':
+      return runGate({
+        format: flags.format,
+        strictCraft: Boolean(flags['strict-craft']),
+        runTests: Boolean(flags['run-tests']),
+        checkNotepad: Boolean(flags['check-notepad']),
+        maxRetries: flags['max-retries'],
+        min: flags.min,
+        calm: Boolean(flags.calm),
         json: flags.json,
       });
     case 'scan':
@@ -145,7 +159,14 @@ async function main() {
     case 'showroom':
       return runShowroom({ out: flags.out });
     case 'styles':
-      return runStyles({ out: flags.out });
+    case 'style': {
+      const sub = positional[1];
+      if (!sub) return runStyles({ action: 'matrix', out: flags.out, force: flags.force, json: flags.json });
+      if (sub === 'list' || sub === 'show' || sub === 'apply') {
+        return runStyles({ action: sub, kit: positional[2], out: flags.out, force: flags.force, json: flags.json });
+      }
+      return runStyles({ action: sub, kit: sub, out: flags.out, force: flags.force, json: flags.json });
+    }
     case 'hook':
       return runHook({ action: positional[1] || 'status', force: Boolean(flags.force) });
     case 'doctor':

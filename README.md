@@ -87,9 +87,13 @@ npm install -g github:vamshiganesh/Russells-Viber
 rv scan . --card
 rv scan . --security-only --strict   # hard CI gate (zero false positives on Inter/gradients)
 
-# Opt-in workspace setup (keeps anchors cleanly inside .viber/, auto-detects your IDE)
-rv init                              # clean root! Pass --root-files to place anchors in root
-rv init --ide claude,cursor          # choose exact IDE configs instead of all 6
+# Opt-in workspace setup (clean .viber/ root + auto-detected IDE + Stop Hook!)
+rv init                              # installs Stop Hook for Claude/Cursor/Gemini automatically
+rv init --ide claude,cursor          # pick exact IDEs (pass --no-hooks to skip lifecycle hooks)
+
+# Lock a museum-grade physical-artifact design kit before prompting UI
+rv style list
+rv style apply braun-instrument      # writes tokens.json, design-system.css & STYLE_BRIEF.md
 ```
 
 > **Note:** On systems where `viber` collides with Rakuten Viber, use `rv` or `russells-viber`.
@@ -115,7 +119,8 @@ Short commands you type every day. Unhinged codenames you quote in PRs.
 
 | Command | What It Actually Does |
 | :--- | :--- |
-| `rv init` | Clean `.viber/` anchors + auto-detected IDE rules (`--ide all\|claude,cursor`, `--root-files`) |
+| `rv init` | Clean `.viber/` anchors + auto-detected IDE rules + lifecycle Stop Hooks (`--ide all\|claude,cursor`, `--root-files`, `--no-hooks`) |
+| `rv gate` | **Gauntlet Stop Hook** — blocks AI from finishing with security/dead-click defects (max 2 retries, `--format claude\|cursor\|gemini\|plain`, `--run-tests`, `--check-notepad`) |
 | `rv scan [dir]` | Dual **Security** vs **Craft** audit (`--security-only`, `--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--calm`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
 | `viber deps [--online] [--calm]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
 | `viber ghost [dir]` | **Ghost-User Swarm** — 5-persona static UX/a11y heat-map + Playwright synthetic focus-group packet |
@@ -127,7 +132,8 @@ Short commands you type every day. Unhinged codenames you quote in PRs.
 | `viber council [dir]` | Generates a **zero-chat-history** 3-Persona Adversarial Council QA packet |
 | `viber prompt [id\|search]` | Instant lookup across all **58 unified protocols** across 9 phases |
 | `viber showroom` | Drops self-contained `showroom.html` + zero-dep `~` Dev Tuning Panel (`tuning-panel.js`) |
-| `viber styles` | Drops interactive **10-Style Vertical Slice Matrix** with live `tokens.json` export |
+| `rv style [list\|apply <kit>]` | **6 Physical-Artifact Design Kits** (`swiss-transit`, `braun-instrument`, `broadsheet`, `cockpit-dark`, `botanical-vellum`, `blueprint-cad`) → writes `design-system.css`, `tokens.json`, `STYLE_BRIEF.md` |
+| `viber styles` | Generates the interactive **10-Style Vertical Slice Matrix** HTML |
 | `viber hook [install [--force]\|remove\|status]` | Staged, stateless Git `pre-commit` gate (refuses to overwrite custom hooks without `--force` backup) |
 | `viber doctor` | Checks Node version, Git, anchors, hook, `.viberrc.json`, `.viberignore`, and precook tags |
 

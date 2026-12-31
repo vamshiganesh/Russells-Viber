@@ -13,3 +13,4 @@ dist/
 .viber/showroom.html
 .viber/style-matrix.html
 .viber/tuning-panel.js
+.viber/gate-state.json

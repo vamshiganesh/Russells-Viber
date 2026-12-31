@@ -26,7 +26,7 @@ test('site/data.js and docs/PROTOCOLS.md stay in exact parity with canonical sou
 
 test('key documentation stays synced on protocol count', () => {
   const countStr = String(PROTOCOLS.length);
-  const files = ['goal.md', 'INVARIANTS.md', 'site/index.html', 'README.md', 'done.md'];
+  const files = ['.viber/goal.md', '.viber/INVARIANTS.md', 'site/index.html', 'README.md', '.viber/done.md'];
   for (const rel of files) {
     const content = fs.readFileSync(path.resolve(rel), 'utf8');
     assert.ok(content.includes(countStr), `${rel} should reference ${countStr} protocols`);

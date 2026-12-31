@@ -3,12 +3,14 @@ import { findProjectRoot, exists } from '../core/fs-utils.mjs';
 import { isGitRepo, listPrecookTags } from '../core/git.mjs';
 import { loadState, CONFIG_FILE } from '../core/config.mjs';
 import { isHookInstalled } from './hook.mjs';
+import { detectAgentHooks } from '../protocols/hooks.mjs';
 import { header, c, padRight } from '../core/ui.mjs';
 
 export function runDoctor(args = {}) {
   const rootDir = findProjectRoot(args.cwd || process.cwd());
   const state = loadState(rootDir);
   const hookReady = isGitRepo(rootDir) && isHookInstalled(rootDir);
+  const agentHooks = detectAgentHooks(rootDir);
   const hasConfig = exists(path.join(rootDir, CONFIG_FILE));
   const hasIgnore = exists(path.join(rootDir, '.viberignore'));
 
@@ -36,7 +38,7 @@ export function runDoctor(args = {}) {
   console.log('');
   const scanInfo = state.lastScan ? `${state.lastScan.score}/100 (${state.lastScan.grade})` : 'none';
   console.log(`  Readiness: ${c.bold(`${passed}/${checks.length}`)}  ·  Notepad: ${state.notepadMode ? c.accent('LOCKED') : c.ok('UNLOCKED')}  ·  Hook: ${hookReady ? c.ok('ON') : c.muted('OFF')}  ·  Last scan: ${scanInfo}`);
-  console.log(`  Config: ${hasConfig ? CONFIG_FILE : 'defaults'}  ·  Ignore: ${hasIgnore ? '.viberignore' : 'none'}  ·  Gauntlet runs: ${state.gauntletRuns || 0}`);
+  console.log(`  Config: ${hasConfig ? CONFIG_FILE : 'defaults'}  ·  Ignore: ${hasIgnore ? '.viberignore' : 'none'}  ·  Stop hooks: ${agentHooks.length ? agentHooks.join(',') : 'off'}  ·  Gauntlet runs: ${state.gauntletRuns || 0}`);
   if (passed < checks.length) {
     console.log(`  ${c.muted('Fix missing anchors with:')} ${c.accent('viber init')}`);
   }

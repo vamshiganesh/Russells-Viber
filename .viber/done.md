@@ -22,3 +22,4 @@
 - [x] Hardened `viber hook install` (refuses overwriting foreign hooks without `--force` backup), ignored `.viber/` during scans & `precook`, and fixed dereferenced `precook list` commit SHAs
 - [x] Added `.viberignore` so the repository root passes its own strict audit at `100/100 (Grade A+)` in CI
 - [x] Merged PR #1 & PR #2 into Final-Boss `main` — unified 58 protocols, 15 CLI commands, `site/data.js` parity, `--calm`/`--sarif`/`--staged`/`--diff`, `SLOP-007..010` + `COPY-004`, `TURING-001..004`, `ghost`/`drill`/`cut`, and `Beige-Mono-Rehab` UI polish
+- [x] Phase 1 & 2 Agency Upgrade: added `rv gate` Gauntlet Stop Hook (Claude/Cursor/Gemini + loop circuit breaker + Notepad edit lock), 6 Physical-Artifact Design Kits (`rv style apply <kit>`), moved root anchors cleanly into `.viber/`, and synced kits to `site/data.js`

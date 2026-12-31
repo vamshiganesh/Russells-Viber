@@ -2,6 +2,7 @@ import path from 'node:path';
 import { writeFileSafe, writeJsonSafe, findProjectRoot, exists, toPosix } from '../core/fs-utils.mjs';
 import { saveState } from '../core/config.mjs';
 import { compileAgentConfigs } from '../protocols/compiler.mjs';
+import { installAgentHooks } from '../protocols/hooks.mjs';
 import {
   TEMPLATE_GOAL,
   TEMPLATE_INVARIANTS,
@@ -54,14 +55,19 @@ export function runInit(args = {}) {
   const compiled = compileAgentConfigs(rootDir, { agents: requestedAgents, force });
   results.push(...compiled.files);
 
+  const installHooks = args.noHooks ? false : true;
+  const hookResults = installHooks ? installAgentHooks(rootDir, compiled.agents) : [];
+  results.push(...hookResults);
+
   saveState(rootDir, {
     agents: compiled.agents,
+    hooks: hookResults.map((h) => h.hook),
     anchorDir: useRoot ? '.' : '.viber',
     initializedAt: new Date().toISOString(),
   });
 
   if (args.json) {
-    console.log(JSON.stringify({ rootDir, anchorDir: useRoot ? '.' : '.viber', agents: compiled.agents, files: results }, null, 2));
+    console.log(JSON.stringify({ rootDir, anchorDir: useRoot ? '.' : '.viber', agents: compiled.agents, hooks: hookResults, files: results }, null, 2));
     return 0;
   }
 
@@ -79,6 +85,7 @@ export function runInit(args = {}) {
   console.log('');
   console.log(`  ${c.bold('Anchors:')}      ${useRoot ? 'repo root (--root-files)' : '.viber/ (clean root)'}`);
   console.log(`  ${c.bold('Agents wired:')} ${compiled.agents.join(', ')}  ${c.muted('(pass --ide all for all 6)')}`);
+  console.log(`  ${c.bold('Stop hooks:')}   ${hookResults.length ? hookResults.map((h) => h.hook).join(', ') : c.muted('none (pass without --no-hooks for Claude/Cursor/Gemini)')}`);
   console.log(`  ${c.bold('Next step:')}    ${c.accent('rv scan')}  ·  ${c.muted('audit your repo immediately')}`);
   console.log('');
   return 0;

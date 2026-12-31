@@ -1,21 +1,28 @@
 /* Russells-Viber Interactive Playground — Zero dead clicks, zero external deps. */
 
 const PROTOCOLS = window.RV_PROTOCOLS || [];
+const DESIGN_KITS = window.RV_DESIGN_KITS || [];
 const SCAN_RULES = window.RV_SCAN_RULES || [];
 const MULTILINE_RULES = window.RV_MULTILINE_RULES || [];
 
-const STYLES = [
-  { id: 'braun-swiss', name: 'Dieter Swiss', anchor: 'Precision industrial manual', canvas: '#F5F4F0', surface: '#FFFFFF', ink: '#141413', muted: '#575550', border: '#D4D0C8', accent: '#C84418' },
-  { id: 'field-synth', name: 'Field Audio', anchor: 'Tactile portable synthesizer', canvas: '#EAE9E4', surface: '#F7F6F2', ink: '#1C1C1A', muted: '#5D5D58', border: '#C5C3BC', accent: '#D84A14' },
-  { id: 'japanese-rail', name: 'Rail Signage', anchor: 'High-clarity transit timetable', canvas: '#F6F8F7', surface: '#FFFFFF', ink: '#0E1713', muted: '#4A5750', border: '#C9D3CE', accent: '#046C4E' },
-  { id: 'arch-monograph', name: 'Monograph', anchor: 'Printed museum catalog', canvas: '#F2EEE8', surface: '#FCF9F5', ink: '#181615', muted: '#605A55', border: '#DDD5CA', accent: '#8A3B12' },
-  { id: 'newsprint-desk', name: 'Broadsheet', anchor: 'Morning financial edition', canvas: '#F4F1E8', surface: '#FDFAF2', ink: '#111111', muted: '#524F49', border: '#CBC3B4', accent: '#9B1C1C' },
-  { id: 'tactical-oled', name: 'Cockpit Dark', anchor: 'Low-glare instrument panel', canvas: '#111211', surface: '#1A1C1A', ink: '#ECECE6', muted: '#9A9D95', border: '#2D302C', accent: '#E59F00' },
-  { id: 'phosphor-lab', name: 'Phosphor Bench', anchor: 'Oscilloscope lab console', canvas: '#0F1311', surface: '#161C19', ink: '#E4ECE7', muted: '#8E9C94', border: '#26322C', accent: '#39A96B' },
-  { id: 'bauhaus-grid', name: 'Weimar Grid', anchor: 'Primary-balance print poster', canvas: '#F7F2E8', surface: '#FFFDF8', ink: '#121212', muted: '#4F4C46', border: '#121212', accent: '#C62828' },
-  { id: 'clinical-lab', name: 'Optical Lab', anchor: 'Precision calibration sheet', canvas: '#F4F6F7', surface: '#FFFFFF', ink: '#131A1D', muted: '#4E5B61', border: '#D1DAE0', accent: '#0E5A60' },
-  { id: 'warm-vellum', name: 'Warm Vellum', anchor: 'Independent technical journal', canvas: '#F6F1EA', surface: '#FCFAF6', ink: '#1E1A16', muted: '#64594E', border: '#DCD1C3', accent: '#2E4C6A' },
-];
+const STYLES = DESIGN_KITS.length > 0
+  ? DESIGN_KITS.map((k) => ({
+      id: k.id,
+      name: k.name,
+      anchor: k.anchor,
+      canvas: k.color.canvas,
+      surface: k.color.surface,
+      ink: k.color.ink,
+      muted: k.color.muted,
+      border: k.color.border,
+      accent: k.color.accent,
+      display: k.typography.display,
+      body: k.typography.body,
+      radius: k.radius.md,
+    }))
+  : [
+      { id: 'braun-instrument', name: 'Braun Instrument', anchor: '1970s Dieter Rams control panel', canvas: '#EDEBE6', surface: '#F7F6F2', ink: '#161614', muted: '#57544D', border: '#C8C4BA', accent: '#C84418' },
+    ];
 
 const SLOP_SAMPLE = `<section class="hero" style="background: linear-gradient(135deg, #6366f1, #a855f7);"> <!-- viber-ignore -->
   <h1 style="font-family: 'Inter', sans-serif;">Supercharge your workflow with our next-gen platform</h1> <!-- viber-ignore -->
@@ -226,6 +233,7 @@ STYLES.forEach((s) => {
 selectStyle(STYLES[0]);
 
 document.getElementById('copy-style-tokens').addEventListener('click', () => copyText(tokenOut.textContent, 'Copied tokens.json'));
+document.getElementById('copy-style-cmd').addEventListener('click', () => copyText(`rv style apply ${activeStyle.id}`, `Copied: rv style apply ${activeStyle.id}`));
 document.getElementById('demo-action-btn').addEventListener('click', () => notify(`Previewed ${activeStyle.name}`));
 document.getElementById('apply-page-theme').addEventListener('click', () => {
   const r = document.documentElement.style;
