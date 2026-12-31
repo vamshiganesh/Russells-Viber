@@ -54,6 +54,10 @@ export function getStagedFiles(cwd = process.cwd()) {
 export function getChangedFiles(baseRef = 'HEAD', cwd = process.cwd()) {
   const diffRes = runGit(['diff', '--name-only', '--diff-filter=ACMR', baseRef], cwd);
   const files = new Set(diffRes.ok && diffRes.stdout ? diffRes.stdout.split(/\r?\n/).filter(Boolean) : []);
+  // On unborn repos (no HEAD commit yet), include staged files alongside untracked files.
+  if (!diffRes.ok) {
+    for (const f of getStagedFiles(cwd)) files.add(f);
+  }
   // Also include untracked non-ignored files when comparing against HEAD
   if (baseRef === 'HEAD') {
     const untracked = runGit(['ls-files', '--others', '--exclude-standard'], cwd);

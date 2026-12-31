@@ -210,6 +210,8 @@ test('does not false-positive on comments, prose hints, or negated policy guidel
     '// Avoid eval(userInput) and dangerouslySetInnerHTML in templates',
     "hint: 'Ban eval() and use JSON.parse instead.'",
     "prompt: 'Never use placeholder names (\"John Doe\", \"Acme Corp\").'",
+    "prompt: 'Do not use John Doe or Supercharge your workflow.'",
+    "prompt: \"Don't use Lorem ipsum here.\"",
     '- NO "Lorem ipsum", "John Doe", "Acme Corp"',
   ].join('\n');
   assert.equal(scanCodeText(prose, 'rules.js').length, 0);

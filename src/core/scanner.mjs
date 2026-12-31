@@ -76,7 +76,7 @@ const CODE_EXEC_RULES = new Set([
 ]);
 const PROSE_COPY_RULES = new Set(['COPY-001', 'COPY-002', 'COPY-003', 'TURING-001', 'TURING-002', 'TURING-003']);
 const PROSE_FIELD_RX = /^\s*(?:prompt|hint|when|title|description|summary)\s*:\s*['"`]/;
-const NEGATED_COPY_RX = /\b(?:no|never|ban|banned|avoid|forbid|forbidden|without|replace|eliminate|strip|hunt|detect|check|flag|catch|for\s+['"]?ai\s+tells)\b/i;
+const NEGATED_COPY_RX = /\b(?:no|never|do\s+not|don'?t|ban|banned|avoid|forbid|forbidden|without|replace|eliminate|strip|hunt|detect|check|flag|catch|for\s+['"]?ai\s+tells)\b/i;
 
 function isCommentLine(trimmed, ext) {
   if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('* ')) return true;

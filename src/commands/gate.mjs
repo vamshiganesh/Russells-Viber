@@ -79,9 +79,19 @@ export function runGate(args = {}) {
   const strictCraft = Boolean(args.strictCraft);
   const state = loadState(rootDir);
 
-  // Mode 1: PreToolUse edit lock honoring notepadMode: true
+  // Mode 1: PreToolUse / BeforeTool edit lock honoring notepadMode: true (always permits .viber/notepad.md itself)
+  const payload = args.stdinPayload ?? readStdinJson();
   if (args.checkNotepad) {
     if (!state.notepadMode) {
+      return emitAllow(format);
+    }
+    const targetPath = String(
+      payload?.tool_input?.file_path ||
+      payload?.tool_input?.path ||
+      payload?.tool_input?.Path ||
+      '',
+    ).replace(/\\/g, '/');
+    if (targetPath && /(?:^|\/)\.viber\/notepad\.md$/i.test(targetPath)) {
       return emitAllow(format);
     }
     const msg = 'Russells-Viber Notepad Mode is LOCKED (.viber/state.json notepadMode: true). Do NOT edit source files. Capture ideas into .viber/notepad.md or ask the user to run `rv notepad off`.';
@@ -94,7 +104,6 @@ export function runGate(args = {}) {
   }
 
   // Mode 2: Stop-hook quality gate with infinite-loop circuit breaker
-  const payload = args.stdinPayload ?? readStdinJson();
   if (payload && payload.stop_hook_active === true) {
     return emitAllow(format);
   }
@@ -119,8 +128,12 @@ export function runGate(args = {}) {
     mode: 'gate',
   });
 
-  const minScore = args.min ? Number(args.min) : (strictCraft ? 85 : 85);
-  const scanFailed = report.criticalCount > 0 || report.score < minScore;
+  const minScore = args.min ? Number(args.min) : 85;
+  const scanFailed =
+    report.criticalCount > 0 ||
+    report.securityScore < minScore ||
+    (strictCraft && report.craftScore < minScore) ||
+    report.score < minScore;
 
   let testResult = { ok: true, output: '' };
   if (args.runTests) {

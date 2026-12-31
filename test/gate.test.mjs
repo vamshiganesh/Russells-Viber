@@ -44,6 +44,8 @@ test('installAgentHooks merges non-destructively and is idempotent across Claude
 
     const gemini = JSON.parse(fs.readFileSync(path.join(tmp, '.gemini', 'settings.json'), 'utf8'));
     assert.equal(gemini.hooks.AfterAgent.length, 1);
+    assert.equal(gemini.hooks.BeforeTool.length, 1);
+    assert.ok(fs.existsSync(path.join(tmp, '.viber', 'run-gate.mjs')));
 
     assert.deepEqual(detectAgentHooks(tmp).sort(), ['claude', 'cursor', 'gemini']);
   } finally {
@@ -93,15 +95,64 @@ test('rv gate blocks defects in Claude/Cursor/Gemini formats, honors circuit bre
     assert.equal(activeRes.status, 0);
     assert.equal(activeRes.stdout.trim(), '');
 
-    // Notepad lock blocks edits
+    // Notepad lock blocks source edits, allows .viber/notepad.md itself
     runCli(['notepad', 'on'], tmp);
-    const npClaude = runCli(['gate', '--format', 'claude', '--check-notepad'], tmp);
+    const npClaude = runCli(
+      ['gate', '--format', 'claude', '--check-notepad'],
+      tmp,
+      JSON.stringify({ tool_input: { file_path: 'src/app.js' } }),
+    );
     assert.equal(npClaude.status, 2);
     assert.match(npClaude.stderr, /Notepad Mode is LOCKED/);
 
-    const npGemini = runCli(['gate', '--format', 'gemini', '--check-notepad'], tmp);
+    const npSelfAllow = runCli(
+      ['gate', '--format', 'claude', '--check-notepad'],
+      tmp,
+      JSON.stringify({ tool_input: { file_path: path.join(tmp, '.viber', 'notepad.md') } }),
+    );
+    assert.equal(npSelfAllow.status, 0);
+
+    const npGemini = runCli(
+      ['gate', '--format', 'gemini', '--check-notepad'],
+      tmp,
+      JSON.stringify({ tool_input: { path: 'src/app.js' } }),
+    );
     assert.equal(npGemini.status, 0);
     assert.equal(JSON.parse(npGemini.stdout).decision, 'deny');
+    runCli(['notepad', 'off'], tmp);
+
+    // --strict-craft MUST block failing craftScore even when overall score >= 85
+    fs.unlinkSync(path.join(tmp, 'bad.js'));
+    fs.writeFileSync(path.join(tmp, 'slop.css'), '.x { background: linear-gradient(90deg, #6366f1, #8b5cf6); }\n');
+    const strictCraftRes = runCli(['gate', '--strict-craft', '--json'], tmp);
+    assert.equal(strictCraftRes.status, 1, 'Expected --strict-craft to block purple gradient');
+    const scJson = JSON.parse(strictCraftRes.stdout);
+    assert.equal(scJson.ok, false);
+    assert.ok(scJson.craftScore < 85);
+
+    // --strict-craft MUST also block failing securityScore even if overall score >= 85
+    fs.unlinkSync(path.join(tmp, 'slop.css'));
+    fs.writeFileSync(path.join(tmp, 'dead.html'), '<button onclick="">Go</button>\n<script>try{a()}catch{}</script>\n');
+    const strictSecRes = runCli(['gate', '--strict-craft', '--json'], tmp);
+    assert.equal(strictSecRes.status, 1, 'Expected --strict-craft to block security/dead-click failure');
+    assert.equal(JSON.parse(strictSecRes.stdout).ok, false);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('unborn Git repo (no HEAD commit yet) still gates staged files', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viber-unborn-'));
+  try {
+    assert.equal(git(['init', '-b', 'main'], tmp).status, 0);
+    fs.writeFileSync(path.join(tmp, 'ui.js'), 'export function f(x) { return eval(x); }\n');
+    git(['add', 'ui.js'], tmp);
+
+    const res = runCli(['gate', '--json'], tmp);
+    assert.equal(res.status, 1);
+    const data = JSON.parse(res.stdout);
+    assert.equal(data.ok, false);
+    assert.ok(data.findings.some((f) => f.ruleId === 'GOBLIN-001'));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

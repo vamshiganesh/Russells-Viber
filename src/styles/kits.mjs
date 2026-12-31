@@ -233,9 +233,166 @@ export function buildKitTokens(kit) {
   };
 }
 
+const KIT_SIGNATURE_CSS = {
+  'swiss-transit': `
+/* Signature: Swiss / Shinkansen departure board rules & tabular pills */
+.rv-station-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--rv-ink);
+  color: var(--rv-surface);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.rv-table tr:hover td { background: var(--rv-recessed); }
+.rv-table td.rv-num, .rv-table th.rv-num { text-align: right; }
+.rv-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: var(--rv-accent);
+  color: var(--rv-accent-ink);
+}`,
+  'braun-instrument': `
+/* Signature: Tactile hardware switch depression & recessed control trays */
+.rv-btn {
+  box-shadow: 0 2px 0 rgba(22, 22, 20, 0.14);
+  transition: transform 60ms ease, box-shadow 60ms ease, background var(--rv-fast) var(--rv-ease);
+}
+.rv-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.rv-tray {
+  background: var(--rv-recessed);
+  border: 1px solid var(--rv-border);
+  border-radius: var(--rv-radius-md);
+  padding: 14px;
+  box-shadow: inset 0 1px 2px rgba(22, 22, 20, 0.08);
+}
+.rv-led {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--rv-accent);
+}`,
+  broadsheet: `
+/* Signature: Editorial top double-rule, serif lead, and borderless column dividers */
+.rv-masthead {
+  border-top: 3px solid var(--rv-ink);
+  border-bottom: 1px solid var(--rv-ink);
+  padding: 12px 0;
+  margin-bottom: 24px;
+}
+.rv-card {
+  background: transparent;
+  border: 0;
+  border-top: 2px solid var(--rv-ink);
+  border-radius: 0;
+  padding: 16px 0;
+  box-shadow: none;
+}
+.rv-lead {
+  font-family: var(--rv-font-display);
+  font-size: 19px;
+  line-height: 1.5;
+  max-width: 62ch;
+  color: var(--rv-ink);
+}`,
+  'cockpit-dark': `
+/* Signature: Low-glare luminance stepping & amber instrument rail */
+.rv-card {
+  border-color: var(--rv-border);
+  border-top: 2px solid var(--rv-border);
+}
+.rv-card-active {
+  border-top-color: var(--rv-accent);
+  background: var(--rv-recessed);
+}
+.rv-readout {
+  font-variant-numeric: tabular-nums;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--rv-accent);
+}
+.rv-table th, .rv-table td { padding: 7px 10px; font-size: 13px; }`,
+  'botanical-vellum': `
+/* Signature: Archival monograph spacing & double-hairline section dividers */
+.rv-folio {
+  max-width: 72ch;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+.rv-divider {
+  border: 0;
+  border-top: 1px solid var(--rv-border);
+  border-bottom: 1px solid var(--rv-border);
+  height: 4px;
+  margin: 28px 0;
+}
+.rv-quote {
+  font-family: var(--rv-font-display);
+  font-style: italic;
+  font-size: 18px;
+  line-height: 1.65;
+  margin: 20px 0;
+  padding-left: 18px;
+  border-left: 2px solid var(--rv-accent);
+  color: var(--rv-muted);
+}`,
+  'blueprint-cad': `
+/* Signature: 8px architectural drafting grid & crisp coordinate frames */
+body {
+  background-image:
+    linear-gradient(to right, rgba(181, 203, 224, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(181, 203, 224, 0.06) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.rv-card {
+  position: relative;
+  border: 1px solid var(--rv-border);
+  background: var(--rv-surface);
+}
+.rv-frame-label {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rv-accent);
+  margin-bottom: 8px;
+}`,
+};
+
 export function buildKitCss(kit) {
+  const sig = KIT_SIGNATURE_CSS[kit.id] || '';
   return `/* Russells-Viber Physical-Artifact Kit: ${kit.name} (${kit.id}) */
 /* Anchor: ${kit.anchor} */
+
+/* Tailwind v4 @theme block (ignored safely by plain CSS parsers) */
+@theme {
+  --color-rv-canvas: ${kit.color.canvas};
+  --color-rv-surface: ${kit.color.surface};
+  --color-rv-recessed: ${kit.color.recessed};
+  --color-rv-ink: ${kit.color.ink};
+  --color-rv-muted: ${kit.color.muted};
+  --color-rv-border: ${kit.color.border};
+  --color-rv-accent: ${kit.color.accent};
+  --color-rv-ok: ${kit.color.ok};
+  --color-rv-warn: ${kit.color.warn};
+  --color-rv-danger: ${kit.color.danger};
+  --radius-rv-sm: ${kit.radius.sm};
+  --radius-rv-md: ${kit.radius.md};
+}
 
 :root {
   --rv-canvas: ${kit.color.canvas};
@@ -363,6 +520,7 @@ code, pre, .rv-num {
   border: 1px dashed var(--rv-border);
   border-radius: var(--rv-radius-md);
 }
+${sig}
 `;
 }
 
