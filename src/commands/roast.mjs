@@ -53,6 +53,7 @@ function renderRoastMarkdown(report) {
   }
   if (report.remediation) {
     lines.push('', `### Quick Header Fix (\`${report.remediation.filename}\` — ${report.remediation.platform})`, '', '```', report.remediation.snippet, '```');
+    if (report.remediation.note) lines.push('', `> **Note:** ${report.remediation.note}`);
   }
   return `${lines.join('\n')}\n`;
 }
@@ -149,6 +150,9 @@ export async function runRoast(args = {}) {
         console.log(`\n  ${c.bold('SUGGESTED FIX')} ${c.muted(`(${report.remediation.platform} · ${report.remediation.filename})`)}`);
         for (const line of report.remediation.snippet.split('\n')) {
           console.log(`  ${c.muted('│')} ${line}`);
+        }
+        if (report.remediation.note) {
+          console.log(`  ${c.warn('NOTE')} ${c.muted(report.remediation.note)}`);
         }
       } else {
         console.log(`\n  ${c.muted(`Tip: re-run with --fix for a copy-paste ${report.remediation.filename} patch (${report.remediation.fixesCount} header fix(es)).`)}`);

@@ -256,7 +256,8 @@ test('buildHeaderRemediation emits host-specific patches and roast --fix prints 
 
   const vercelFix = buildHeaderRemediation(status, [], makeHdr({ 'x-vercel-id': 'iad1' }), true);
   assert.equal(vercelFix.filename, 'vercel.json');
-  assert.ok(JSON.parse(vercelFix.snippet).headers[0].headers.some((h) => h.key === 'Content-Security-Policy'));
+  assert.ok(JSON.parse(vercelFix.snippet).headers[0].headers.some((h) => h.key === 'Content-Security-Policy-Report-Only'), 'Must default CSP to Report-Only so --fix never breaks live inline scripts');
+  assert.match(vercelFix.note, /Report-Only/i);
 
   const netlifyFix = buildHeaderRemediation(status, [], makeHdr({ 'x-nf-request-id': 'nf1' }), true);
   assert.equal(netlifyFix.filename, '_headers');

@@ -22,6 +22,8 @@ export function runMcp(args = {}) {
     console.log(JSON.stringify(snippet, null, 2));
     if (!useGlobal) {
       console.log(`\n  ${c.muted('If installed globally (npm link / npm i -g), pass --global for "command": "rv" (must be on IDE PATH).')}`);
+    } else {
+      console.log(`\n  ${c.muted('If a GUI IDE uses a stripped PATH and cannot find "rv", point command/args to node + your local bin/viber.mjs path.')}`);
     }
     console.log('');
     return 0;

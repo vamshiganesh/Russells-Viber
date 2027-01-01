@@ -12,22 +12,21 @@
 # Russells-Viber
 
 > **“The viber that audits all vibers that don’t audit themselves.”**
-> Zero-dependency **AI Slop & Security Linter** — catches leaked keys, open RLS, SQLi/XSS, dead clicks, and AI design/copy tells in one fast binary, with dual **Security** vs **Craft** scores, SARIF output, a 1-line GitHub Action PR bot, and an opt-in multi-IDE rule compiler (6 agents, 58 protocols).
+> Zero-dependency security & craft guardrail for AI-built apps: **live URL auditing with read-only Supabase probing & `--fix` patches**, **Stop Hooks that block defects before your agent finishes**, **brownfield baselines + Git-history secret sniffing**, and a **421-token MCP server**.
 
 ---
 
-## Why This Exists
+## Why Engineers Keep It Wired
 
-High-velocity vibe coding unlocked a wild new way to build software—inspired by chaotic marathon coding sessions where pure momentum ships working prototypes in hours.
+Prompt files get ignored by turn 15. **`Russells-Viber` closes the feedback loop deterministically — zero runtime dependencies, zero Playwright, zero SaaS:**
 
-**The catch:** without guardrails, every AI agent collapses into the exact same statistical mean:
-- Purple/indigo gradients, neon dark-mode glows, and blur-on-blur cards
-- `Lorem ipsum`, `John Doe`, `Acme Corp`, and fake placeholder buttons that do nothing
-- Context rot after 20 turns, silent regressions, and sycophantic “looks great!” audits
+- **`rv roast <url> --fix`** — Audits live headers, cookies, exposed `/.env` & `/.git/HEAD`, served JS bundles (`service_role` JWTs, `sk_live_` keys), and read-only Supabase `anon` OpenAPI table exposure — then prints a host-aware patch (`vercel.json`, `_headers`, `next.config.mjs`).
+- **`rv gate` (Stop Hook)** — Native lifecycle hooks for **Claude Code, Cursor, and Gemini CLI** block completion on secrets, SQLi/XSS, empty `catch {}`, or dead clicks (with a 2-retry circuit breaker so agents never loop).
+- **`rv scan --save-baseline` & `--history`** — Freeze legacy debt by content fingerprint (frequency-aware so new duplicates still fail!) and scan past Git commits for deleted leaked keys.
+- **`rv mcp` (`1,681 bytes` / ~421 tokens)** — 6 flat-schema tools with `readOnlyHint`, `cwd` support, and `notepadMode` locking — ~20× smaller than typical MCP servers.
+- **`rv style apply <kit>`** — 6 hand-crafted physical-artifact CSS kits (`swiss-transit`, `braun-instrument`, `broadsheet`, `cockpit-dark`, `botanical-vellum`, `blueprint-cad`) with Tailwind v4 `@theme` tokens.
 
-Other repos dump a markdown list of prompts and call it a day. **LLMs forget plain text.**
-
-**`Russells-Viber` turns vibe-coding discipline into executable infrastructure**—a zero-dependency CLI, real static scanner, Git checkpoint engine, state lock, fresh-context blind QA packet generator, drop-in `~` Dev Tuning Panel, 10-Style Vertical Slice Matrix, and universal compiler targeting **every** major coding agent from one single source of truth.
+*Plus SARIF 2.1.0 CI output, a 1-line GitHub Action PR bot, and a collapsible 58-protocol library targeting 6 coding agents.*
 
 ---
 
