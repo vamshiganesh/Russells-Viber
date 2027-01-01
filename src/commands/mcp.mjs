@@ -21,7 +21,7 @@ export function runMcp(args = {}) {
     console.log(`  ${c.muted('Add to Claude Code (.mcp.json), Cursor (.cursor/mcp.json), or Gemini CLI (.gemini/settings.json):')}\n`);
     console.log(JSON.stringify(snippet, null, 2));
     if (!useGlobal) {
-      console.log(`\n  ${c.muted('If installed globally (npm link / npm i -g), pass --global for "command": "rv".')}`);
+      console.log(`\n  ${c.muted('If installed globally (npm link / npm i -g), pass --global for "command": "rv" (must be on IDE PATH).')}`);
     }
     console.log('');
     return 0;

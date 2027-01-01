@@ -127,7 +127,7 @@ Most teams only need 4 commands day to day — everything else lives below as op
 
 | Command | What It Actually Does |
 | :--- | :--- |
-| `rv init` | Clean `.viber/` anchors + auto-detected IDE rules + lifecycle Stop Hooks (`--ide all\|claude,cursor`, `--mcp`, `--root-files`, `--no-hooks`) |
+| `rv init` | Clean `.viber/` anchors + auto-detected IDE rules + lifecycle Stop Hooks (`--ide all\|claude,cursor`, `--mcp [--global]`, `--root-files`, `--no-hooks`) |
 | `rv gate` | **Gauntlet Stop Hook** — blocks AI from finishing with security/dead-click defects (max 2 retries, `--format claude\|cursor\|gemini\|plain`, `--run-tests`, `--check-notepad`) |
 | `rv roast <url>` | **Zero-dep live URL audit** — checks security headers, cookie flags, exposed `/.env` & `/.git/HEAD`, served JS/CSS bundles (incl. `service_role` JWTs & `sk_live_` keys), SEO/UX & TTFB (`--allow-local`, `--security-only`, `--no-probes`, `--card`, `--md`, `--json`, `--badge`) |
 | `rv style [list\|apply <kit>]` | **6 Physical-Artifact Design Kits** (`swiss-transit`, `braun-instrument`, `broadsheet`, `cockpit-dark`, `botanical-vellum`, `blueprint-cad`) → writes `design-system.css`, `tokens.json`, `STYLE_BRIEF.md` |
