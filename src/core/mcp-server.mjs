@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
+import util from 'node:util';
 import { scanDirectory, scanFiles, formatRuleTitle } from './scanner.mjs';
 import { roastUrl } from './http-audit.mjs';
 import { findProjectRoot, exists, writeFileSafe, writeJsonSafe } from './fs-utils.mjs';
@@ -350,8 +351,7 @@ export async function processJsonRpcMessage(msg) {
 export function startMcpStdioServer() {
   // Guard MCP stdio transport against stray console output from any imported helper.
   const stderrLog = (...parts) => {
-    const line = parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join(' ');
-    process.stderr.write(`${line}\n`);
+    process.stderr.write(`${util.format(...parts)}\n`);
   };
   console.log = stderrLog;
   console.info = stderrLog;

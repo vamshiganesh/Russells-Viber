@@ -195,10 +195,12 @@ export function detectAgentHooks(rootDir) {
   return active;
 }
 
-export function installAgentMcp(rootDir, agents = []) {
+export function installAgentMcp(rootDir, agents = [], { global = false } = {}) {
   const written = [];
   const set = new Set(agents);
-  const entry = { command: 'npx', args: ['-y', 'russells-viber', 'mcp'] };
+  const entry = global
+    ? { command: 'rv', args: ['mcp'] }
+    : { command: 'npx', args: ['-y', 'russells-viber', 'mcp'] };
 
   const mergeServer = (rel, label) => {
     const abs = path.join(rootDir, rel);

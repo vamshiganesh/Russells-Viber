@@ -105,6 +105,7 @@ async function main() {
         agents: flags.agents,
         ide: flags.ide,
         mcp: Boolean(flags.mcp),
+        global: Boolean(flags.global),
         rootFiles: Boolean(flags['root-files']),
         noHooks: Boolean(flags['no-hooks']),
         force: flags.force,

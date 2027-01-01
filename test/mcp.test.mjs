@@ -180,6 +180,10 @@ test('rv mcp honors cwd parameter, notepadMode lock, and non-destructive install
     assert.deepEqual(claudeCfg.mcpServers['russells-viber'], { command: 'npx', args: ['-y', 'russells-viber', 'mcp'] });
     const second = installAgentMcp(tmp, ['claude', 'cursor', 'gemini']);
     assert.ok(second.every((r) => r.status === 'skipped'));
+    const globalRes = installAgentMcp(tmp, ['claude'], { global: true });
+    assert.equal(globalRes[0].status, 'overwritten');
+    const claudeGlobal = JSON.parse(fs.readFileSync(path.join(tmp, '.mcp.json'), 'utf8'));
+    assert.deepEqual(claudeGlobal.mcpServers['russells-viber'], { command: 'rv', args: ['mcp'] });
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

@@ -59,7 +59,7 @@ export function runInit(args = {}) {
   const hookResults = installHooks ? installAgentHooks(rootDir, compiled.agents) : [];
   results.push(...hookResults);
 
-  const mcpResults = args.mcp ? installAgentMcp(rootDir, compiled.agents) : [];
+  const mcpResults = args.mcp ? installAgentMcp(rootDir, compiled.agents, { global: Boolean(args.global) }) : [];
   results.push(...mcpResults);
 
   saveState(rootDir, {
@@ -91,7 +91,8 @@ export function runInit(args = {}) {
   console.log(`  ${c.bold('Agents wired:')} ${compiled.agents.join(', ')}  ${c.muted('(pass --ide all for all 6)')}`);
   console.log(`  ${c.bold('Stop hooks:')}   ${hookResults.length ? hookResults.map((h) => h.hook).join(', ') : c.muted('none (pass without --no-hooks for Claude/Cursor/Gemini)')}`);
   if (mcpResults.length) {
-    console.log(`  ${c.bold('MCP wired:')}    ${mcpResults.map((m) => m.file).join(', ')}`);
+    const tip = args.global ? '' : `  ${c.muted('(pass --global for local "rv mcp")')}`;
+    console.log(`  ${c.bold('MCP wired:')}    ${mcpResults.map((m) => m.file).join(', ')}${tip}`);
   }
   console.log(`  ${c.bold('Next step:')}    ${c.accent('rv scan')}  ·  ${c.muted('audit your repo immediately')}`);
   console.log('');
