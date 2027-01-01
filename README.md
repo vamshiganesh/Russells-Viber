@@ -98,6 +98,9 @@ rv init --ide claude,cursor          # pick exact IDEs (pass --no-hooks to skip 
 # Lock a museum-grade physical-artifact design kit before prompting UI
 rv style list
 rv style apply braun-instrument      # writes tokens.json, design-system.css & STYLE_BRIEF.md
+
+# Connect the ultra-lean MCP stdio server (6 tools, 1,441 bytes / ~361 schema tokens)
+rv mcp --config                      # prints drop-in JSON for Claude Code, Cursor & Gemini CLI
 ```
 
 > **Note:** On systems where `viber` collides with Rakuten Viber, use `rv` or `russells-viber`.
@@ -117,7 +120,7 @@ rv style apply braun-instrument      # writes tokens.json, design-system.css & S
 
 ---
 
-## CLI Control Plane (15 Short, Ergonomic Commands)
+## CLI Control Plane (18 Short, Ergonomic Commands)
 
 Short commands you type every day. Unhinged codenames you quote in PRs.
 
@@ -126,6 +129,7 @@ Short commands you type every day. Unhinged codenames you quote in PRs.
 | `rv init` | Clean `.viber/` anchors + auto-detected IDE rules + lifecycle Stop Hooks (`--ide all\|claude,cursor`, `--root-files`, `--no-hooks`) |
 | `rv gate` | **Gauntlet Stop Hook** — blocks AI from finishing with security/dead-click defects (max 2 retries, `--format claude\|cursor\|gemini\|plain`, `--run-tests`, `--check-notepad`) |
 | `rv roast <url>` | **Zero-dep live URL audit** — checks security headers, cookie flags, exposed `/.env` & `/.git/HEAD`, served JS/CSS bundles (incl. `service_role` JWTs & `sk_live_` keys), SEO/UX & TTFB (`--allow-local`, `--security-only`, `--no-probes`, `--card`, `--md`, `--json`, `--badge`) |
+| `rv mcp [--config]` | **Token-minimal MCP stdio server** — 6 flat-schema tools (`rv_scan`, `rv_roast`, `rv_style`, `rv_ux`, `rv_protocol`, `rv_checkpoint`) in `1,441 bytes` (~361 tokens) with compact deduplicated responses (`--config`, `--stats`, `--json`) |
 | `rv scan [dir]` | Dual **Security** vs **Craft** audit (`--security-only`, `--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--calm`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
 | `viber deps [--online] [--calm]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
 | `viber ghost [dir]` | **Ghost-User Swarm** — 5-persona static UX/a11y heat-map + Playwright synthetic focus-group packet |

@@ -16,6 +16,7 @@ import { runDrill } from '../src/commands/drill.mjs';
 import { runCut } from '../src/commands/cut.mjs';
 import { runGate } from '../src/commands/gate.mjs';
 import { runRoast } from '../src/commands/roast.mjs';
+import { runMcp } from '../src/commands/mcp.mjs';
 import { PROTOCOLS } from '../src/protocols/registry.mjs';
 import { c, header } from '../src/core/ui.mjs';
 
@@ -58,6 +59,7 @@ function showHelp() {
   console.log(`              [--card] [--json] [--md] [--sarif] [--badge out.svg] [--ignore-rule ID,ID] [--all]`);
   console.log(`    ${c.accent('gate')}      Stop-hook quality gate [--format plain|claude|cursor|gemini] [--strict-craft] [--run-tests] [--check-notepad]`);
   console.log(`    ${c.accent('roast')}     Live URL audit (headers, cookies, dotfiles, served bundles) <url> [--allow-local] [--security-only] [--quiet] [--sarif] [--card]`);
+  console.log(`    ${c.accent('mcp')}       Zero-dep token-minimal MCP stdio server (6 tools, ~360 tokens) [--config] [--json]`);
   console.log(`    ${c.accent('precook')}   [name] | list | rollback <tag> [--hard]`);
   console.log(`    ${c.accent('notepad')}   [on|off|status|add <note...>]`);
   console.log(`    ${c.accent('handoff')}   [--out HANDOFF.md]`);
@@ -134,6 +136,8 @@ async function main() {
         all: Boolean(flags.all),
         ignoreRule: flags['ignore-rule'],
       });
+    case 'mcp':
+      return runMcp({ config: Boolean(flags.config), stats: Boolean(flags.stats), json: Boolean(flags.json) });
     case 'scan':
       return runScan({
         target: positional[1] || '.',
@@ -207,5 +211,5 @@ async function main() {
 }
 
 main().then((code) => {
-  process.exitCode = code ?? 0;
+  if (code !== null) process.exitCode = code ?? 0;
 });
