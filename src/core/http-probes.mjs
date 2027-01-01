@@ -303,11 +303,12 @@ export function auditHeaders(headers, isHttps) {
     ? headers.getSetCookie()
     : (headers.get('set-cookie') ? [headers.get('set-cookie')] : []);
 
+  const clientReadableRx = /(?:consent|visitor|analytics|theme|locale|lang|csrf|xsrf|prefs?|banner|ab[_-]?test)/i;
   for (const raw of cookies) {
     const name = raw.split('=')[0]?.trim() || 'cookie';
     const lower = raw.toLowerCase();
     const missing = [];
-    if (!lower.includes('httponly')) missing.push('HttpOnly');
+    if (!lower.includes('httponly') && !clientReadableRx.test(name)) missing.push('HttpOnly');
     if (isHttps && !lower.includes('secure')) missing.push('Secure');
     if (!lower.includes('samesite=')) missing.push('SameSite');
     if (missing.length > 0) {

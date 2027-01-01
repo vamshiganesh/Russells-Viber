@@ -44,7 +44,7 @@ We ran `viber scan` on two fixtures inside [`examples/slop-to-craft/`](examples/
 ║ RUSSELLS-VIBER · ANTI-SLOP AUDIT CARD                    ║
 ╠══════════════════════════════════════════════════════════╣
 ║ SCORE:  39/100   GRADE: F    POTEMKIN ALERT — REBUILD    ║
-║ FILES: 1  LINES: 29  FINDINGS: 11                        ║
+║ SECURITY:  63/100   CRAFT:   1/100   FILES: 1            ║
 ╟──────────────────────────────────────────────────────────╢
 ║ TASTE       ░░░░░░░░░░░░   1/25                          ║
 ║ COPY        ░░░░░░░░░░░░   0/20                          ║
@@ -55,7 +55,7 @@ We ran `viber scan` on two fixtures inside [`examples/slop-to-craft/`](examples/
 ╚══════════════════════════════════════════════════════════╝
 ```
 
-And our own interactive web playground (`site/`, 971 lines) scores **100/100 (Grade A+)** in CI on every push.
+And our own interactive web playground (`site/`, 1,200+ lines) and full source tree (`src/`) both score **100/100 (Grade A+)** in CI on every push.
 
 ---
 
@@ -129,14 +129,14 @@ Most teams only need 4 commands day to day — everything else lives below as op
 | :--- | :--- |
 | `rv init` | Clean `.viber/` anchors + auto-detected IDE rules + lifecycle Stop Hooks (`--ide all\|claude,cursor`, `--mcp [--global]`, `--root-files`, `--no-hooks`) |
 | `rv gate` | **Gauntlet Stop Hook** — blocks AI from finishing with security/dead-click defects (max 2 retries, `--format claude\|cursor\|gemini\|plain`, `--run-tests`, `--check-notepad`) |
-| `rv roast <url>` | **Zero-dep live URL audit** — checks security headers, cookie flags, exposed `/.env` & `/.git/HEAD`, served JS/CSS bundles (incl. `service_role` JWTs & `sk_live_` keys), SEO/UX & TTFB (`--allow-local`, `--security-only`, `--no-probes`, `--card`, `--md`, `--json`, `--badge`) |
+| `rv roast <url>` | **Zero-dep live URL audit** — checks security headers, cookies, exposed `/.env` & `/.git/HEAD`, served JS/CSS bundles (incl. `service_role` JWTs, `sk_live_` keys & read-only Supabase `anon` OpenAPI exposure), SEO/UX & TTFB (`--fix`, `--allow-local`, `--security-only`, `--no-probes`, `--card`, `--md`, `--json`, `--badge`) |
 | `rv style [list\|apply <kit>]` | **6 Physical-Artifact Design Kits** (`swiss-transit`, `braun-instrument`, `broadsheet`, `cockpit-dark`, `botanical-vellum`, `blueprint-cad`) → writes `design-system.css`, `tokens.json`, `STYLE_BRIEF.md` |
 
 ### Scan & Integration
 
 | Command | What It Actually Does |
 | :--- | :--- |
-| `rv scan [dir]` | Dual **Security** vs **Craft** audit (`--security-only`, `--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--calm`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
+| `rv scan [dir]` | Dual **Security** vs **Craft** audit with brownfield baselines & git-history secret check (`--save-baseline`, `--no-baseline`, `--clear-baseline`, `--history[=N]`, `--security-only`, `--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--calm`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
 | `viber deps [--online] [--calm]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
 | `rv mcp [--config]` | **Token-minimal MCP stdio server** — 6 flat-schema tools (`rv_scan`, `rv_roast`, `rv_style`, `rv_ux`, `rv_protocol`, `rv_checkpoint`) in `1,681 bytes` (~421 tokens) with `readOnlyHint`, `cwd` support & deduplicated outputs (`--config`, `--global`, `--stats`, `--json`) |
 
@@ -195,7 +195,8 @@ Zero dependencies, zero build step. Open [`site/index.html`](site/index.html) di
 
 ## The 58 Unified Protocols (Short IDs, Unhinged Codenames)
 
-Generated directly from the single source of truth ([`src/protocols/registry.mjs`](src/protocols/registry.mjs)) into [`docs/PROTOCOLS.md`](docs/PROTOCOLS.md):
+<details>
+<summary>Expand all 9 phases (generated from <code>src/protocols/registry.mjs</code> into <code>docs/PROTOCOLS.md</code>)</summary>
 
 - **01 · Kickoff & Architecture (6)** — `Air-Traffic-Control`, `Operation Ugly-Box-First`, `Goldfish-Brain-Cure`, `Yap-To-Blueprint-Shredder`, `Vibe-Compass-Calibration`, `Time-Machine-Autopsy`
 - **02 · Anti-Slop Taste & Design (9)** — `Purple-Gradient-Restraining-Order`, `Steal-From-Dieter-Rams`, `Hex-Code-Prison`, `Style-Speed-Dating`, `Put-A-Ring-On-The-CSS`, `The-30%-Noise-Guillotine`, `Crispy-Click-Juice`, `Four-Way-Taste-Off`, `Beige-Mono-Rehab` (*Second-Order AI Slop*)
@@ -206,6 +207,8 @@ Generated directly from the single source of truth ([`src/protocols/registry.mjs
 - **07 · Slop-Slayer Security (6)** — `Operation-No-Sneak-Peek` (*Bouncer-With-Amnesia*), `The-Naked-Key-Sniffer` (*Pants-On-Before-Prod*), `Fake-ID-Registry-Check` (*Slop-Squat Swatter*), `Anti-Bankruptcy-Bouncer` (*Wallet-Bodyguard*), `Trust-Nobody-Not-Even-Yourself` (*Paranoid-Goblin*), `Zero-Ego-2AM-Red-Team-Raid`
 - **08 · Beyond-Human-Dev (5)** — `Gladiator-Thunderdome` (3-stack bake-off), `10000-Monkey-Fuzz-Apocalypse`, `Zero-Downtime-Clone-Rehearsal` (*Time-Travel Migration*), `Jurassic-Park-Code-Archaeologist`, `Polymorphic-Adaptive-UI` (*Chameleon-UI*)
 - **09 · Final-Boss Ship Gates (4)** — `Operation-Synthetic-Focus-Group` (*Ghost-User Swarm* · `viber ghost`), `AI-Tell-Exterminator` (*Reverse-Turing Forensic Audit*), `Operation-Sleep-Deprived-Founder` (*2AM-Future-You Outage Drill* · `viber drill`), `1-Button-Iconic-Rewrite` (*Anti-Feature Guillotine* · `viber cut`)
+
+</details>
 
 ### Interactive Playground Upgrades (`site/`)
 - **Live Chameleon-UI Switch** — click `Cockpit Mode` in the header to toggle between Focused Novice spacing and dense Power-User Cockpit mode

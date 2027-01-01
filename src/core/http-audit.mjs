@@ -267,8 +267,9 @@ export async function roastUrl(rawUrl, opts = {}) {
 
         assetFindings.push(...extractLiveSecretFindings(aFetch.text, label));
         const isMinifiedJs = asset.kind === 'js' && looksMinifiedOrVendor(aFetch.text, label);
+        // Compiled framework chunks (React/Next/Turbopack) contain internal DOM/eval/query strings; keep secret/JWT scans active on all bytes.
         const assetIgnore = isMinifiedJs
-          ? [...new Set([...ignoreRules, 'HYG-001', 'HYG-002', 'GOBLIN-004', 'CHAINSAW-001', 'POLY-001'])]
+          ? [...new Set([...ignoreRules, 'HYG-001', 'HYG-002', 'GOBLIN-001', 'GOBLIN-002', 'GOBLIN-004', 'GOBLIN-006', 'AMNESIA-002', 'CHAINSAW-001', 'POLY-001'])]
           : ignoreRules;
         const ext = asset.kind === 'css' ? '.css' : '.js';
         assetFindings.push(...scanCodeText(aFetch.text, label.endsWith(ext) ? label : `${label}${ext}`, { ignoreRules: assetIgnore, securityOnly }));
@@ -302,7 +303,7 @@ export async function roastUrl(rawUrl, opts = {}) {
       }]
     : [];
 
-  const allFindings = [
+  const rawFindings = [
     ...probeResult.findings,
     ...supabaseResult.findings,
     ...headerFindings,
@@ -313,13 +314,28 @@ export async function roastUrl(rawUrl, opts = {}) {
     ...perfFindings,
   ].filter((f) => !(securityOnly && f.tier !== 'security'));
 
+  // Collapse repeated EXP-004 source-map hits across framework chunks into one clean finding.
+  const sourceMapHits = rawFindings.filter((f) => f.ruleId === 'EXP-004');
+  const allFindings = sourceMapHits.length > 1
+    ? [
+        ...rawFindings.filter((f) => f.ruleId !== 'EXP-004'),
+        {
+          ...sourceMapHits[0],
+          title: `Production JS references source maps (${sourceMapHits.length} chunk(s))`,
+          file: `${sourceMapHits.length} JS assets`,
+        },
+      ]
+    : rawFindings;
+
   const seenCount = new Map();
   let secPenalty = 0;
   let craftPenalty = 0;
   for (const f of allFindings) {
-    const key = `${f.ruleId}::${f.file}`;
+    // Aggregate bundle-wide source-map references so 12 framework chunks count as one signal, not 12× penalty.
+    const key = f.ruleId === 'EXP-004' ? 'EXP-004::(bundle)' : `${f.ruleId}::${f.file}`;
     const n = (seenCount.get(key) || 0) + 1;
     seenCount.set(key, n);
+    if (f.ruleId === 'EXP-004' && n > 1) continue;
     const weight = n === 1 ? 1 : n === 2 ? 0.4 : 0.15;
     if (f.tier === 'security') secPenalty += f.penalty * weight;
     else craftPenalty += f.penalty * weight;

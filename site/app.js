@@ -232,6 +232,47 @@ STYLES.forEach((s) => {
 });
 selectStyle(STYLES[0]);
 
+// Live 6-Kit Side-by-Side Comparison Gallery (same component, 6 physical artifacts)
+const kitGallery = document.getElementById('kit-gallery');
+if (kitGallery && STYLES.length > 0) {
+  STYLES.forEach((s) => {
+    const card = el('article', 'kit-mini');
+    card.style.background = s.canvas;
+    card.style.color = s.ink;
+    card.style.borderColor = s.border;
+    card.style.borderRadius = s.radius || '4px';
+    if (s.body) card.style.fontFamily = s.body;
+
+    const head = el('div', 'kit-mini-head');
+    head.style.borderBottomColor = s.border;
+    head.append(el('span', 'kit-mini-name', s.name), el('span', 'kit-mini-dot'));
+    head.lastChild.style.background = s.accent;
+
+    const body = el('div', 'kit-mini-body');
+    const title = el('h4', '', 'Release v2.4');
+    if (s.display) title.style.fontFamily = s.display;
+    const meta = el('p', '', '4 checks passed · 0 leaked keys');
+    meta.style.color = s.muted;
+
+    const foot = el('div', 'kit-mini-foot');
+    const cmdBtn = el('button', 'kit-mini-btn', `Apply ${s.id}`);
+    cmdBtn.type = 'button';
+    cmdBtn.style.background = s.accent;
+    cmdBtn.style.borderRadius = s.radius || '2px';
+    cmdBtn.addEventListener('click', () => {
+      selectStyle(s);
+      copyText(`rv style apply ${s.id}`, `Copied: rv style apply ${s.id}`);
+    });
+    const codeTag = el('span', 'kit-mini-code num', s.accent);
+    codeTag.style.color = s.muted;
+    foot.append(cmdBtn, codeTag);
+
+    body.append(title, meta, foot);
+    card.append(head, body);
+    kitGallery.appendChild(card);
+  });
+}
+
 document.getElementById('copy-style-tokens').addEventListener('click', () => copyText(tokenOut.textContent, 'Copied tokens.json'));
 document.getElementById('copy-style-cmd').addEventListener('click', () => copyText(`rv style apply ${activeStyle.id}`, `Copied: rv style apply ${activeStyle.id}`));
 document.getElementById('demo-action-btn').addEventListener('click', () => notify(`Previewed ${activeStyle.name}`));

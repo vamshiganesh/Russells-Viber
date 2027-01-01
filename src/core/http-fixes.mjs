@@ -35,6 +35,7 @@ export function buildHeaderRemediation(headerStatus, findings, headers, isHttps 
 
   const platform = detectHostPlatform(headers);
   if (platform === 'vercel') {
+    if (pairs.length === 0) return null;
     const cfg = {
       headers: [
         {
@@ -47,6 +48,7 @@ export function buildHeaderRemediation(headerStatus, findings, headers, isHttps 
   }
 
   if (platform === 'netlify') {
+    if (pairs.length === 0) return null;
     const lines = ['/*', ...pairs.map(([k, v]) => `  ${k}: ${v}`)];
     return { platform, filename: '_headers', fixesCount: pairs.length, snippet: lines.join('\n') };
   }
