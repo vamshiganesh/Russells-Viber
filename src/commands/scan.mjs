@@ -9,7 +9,8 @@ import {
   formatRuleTitle,
   verdictForScore,
 } from '../core/scanner.mjs';
-import { getStagedFiles, getChangedFiles, isGitRepo } from '../core/git.mjs';
+import { getStagedFiles, getChangedFiles, isGitRepo, scanGitHistorySecrets } from '../core/git.mjs';
+import { loadBaseline, saveBaseline, clearBaseline, applyBaselineToReport, BASELINE_REL } from '../core/baseline.mjs';
 import { writeFileSafe, exists, findProjectRoot } from '../core/fs-utils.mjs';
 import { saveState, loadProjectConfig } from '../core/config.mjs';
 import { header, c, bar, padRight } from '../core/ui.mjs';
@@ -26,6 +27,41 @@ export function runScan(args = {}) {
   const ignoreRules = [...new Set([...cfg.ignoreRules, ...cliIgnoreRules])];
 
   const securityOnly = Boolean(args.securityOnly);
+
+  if (args.clearBaseline) {
+    const res = clearBaseline(rootDir);
+    if (args.json) console.log(JSON.stringify(res, null, 2));
+    else console.log(res.removed ? `${c.ok('REMOVED')} ${BASELINE_REL}` : `${c.muted('INFO')} No baseline file found (${BASELINE_REL}).`);
+    return 0;
+  }
+
+  if (args.history) {
+    const commits = typeof args.history === 'string' && args.history !== 'true' ? Number(args.history) : 50;
+    const hist = scanGitHistorySecrets(rootDir, { commits, ignoreRules });
+    if (!hist.ok) {
+      console.error(`${c.err('ERROR')} ${hist.error}`);
+      return 2;
+    }
+    if (args.json) {
+      console.log(JSON.stringify(hist, null, 2));
+    } else if (args.quiet) {
+      console.log(`history: ${hist.commitsScanned} commits · ${hist.findings.length} secret hit(s)`);
+    } else {
+      console.log(header(calm ? 'Git History Secret Audit' : 'Git History Key Sniffer', `${hist.commitsScanned} commit(s)`));
+      if (hist.findings.length === 0) {
+        console.log(`  ${c.ok('■ CLEAN.')} ${c.muted(`No leaked keys found across the last ${hist.commitsScanned} commit(s).`)}\n`);
+      } else {
+        for (const f of hist.findings) {
+          console.log(`  ${c.err('CRIT')} ${c.bold(f.ruleId)} ${formatRuleTitle(f.title, calm)} ${c.muted(`(${f.file})`)}`);
+          console.log(`       ${c.muted(f.excerpt)}`);
+          console.log(`       ${c.muted(`→ ${f.hint}`)}`);
+        }
+        console.log('');
+      }
+    }
+    return hist.findings.length > 0 ? 1 : 0;
+  }
+
   let report;
   if (args.staged) {
     if (!isGitRepo(rootDir)) {
@@ -70,6 +106,22 @@ export function runScan(args = {}) {
       securityOnly,
     });
   }
+
+  if (args.saveBaseline) {
+    const saved = saveBaseline(rootDir, report);
+    if (args.json) {
+      console.log(JSON.stringify({ ok: true, baseline: BASELINE_REL, count: saved.count, savedAt: saved.savedAt }, null, 2));
+    } else {
+      console.log(header('Baseline Saved', BASELINE_REL));
+      console.log(`  ${c.ok('FROZEN')} ${saved.count} pre-existing finding(s). Future \`rv scan\` and \`rv gate\` runs will flag only NEW defects.\n`);
+    }
+    return 0;
+  }
+
+  const baseline = args.noBaseline ? null : loadBaseline(rootDir);
+  report = baseline?.exists
+    ? applyBaselineToReport(report, baseline, { shouldCheckProtocol: Boolean(report.shouldCheckProtocol) })
+    : { ...report, baselineSuppressed: 0 };
 
   if (calm || securityOnly) {
     report = {
@@ -118,6 +170,9 @@ export function runScan(args = {}) {
     console.log(
       `  ${c.muted('SECURITY')} ${secTone(c.bold(`${report.securityScore}/100`))} ${c.muted(`(${report.securityCount})`)}  ${c.muted('·')}  ${c.muted('CRAFT')} ${craftTone(c.bold(`${report.craftScore}/100`))} ${c.muted(`(${report.craftCount})`)}`,
     );
+    if (report.baselineSuppressed > 0) {
+      console.log(`  ${c.muted(`BASELINE  ${report.baselineSuppressed} pre-existing finding(s) suppressed (${BASELINE_REL})`)}`);
+    }
     console.log('');
 
     for (const [k, v] of Object.entries(report.breakdown)) {

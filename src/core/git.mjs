@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process';
+import { SECRET_RULES } from '../rules/security.mjs';
+import { maskSecret } from './ui.mjs';
 
 function runGit(args, cwd = process.cwd()) {
   const res = spawnSync('git', args, {
@@ -137,4 +139,69 @@ export function rollbackToPrecook(tag, { hard = false, cwd = process.cwd() } = {
   const checkoutRes = runGit(['checkout', '-b', branch, tag], cwd);
   if (!checkoutRes.ok) return { ok: false, error: checkoutRes.stderr };
   return { ok: true, mode: 'safe-branch', tag, branch };
+}
+
+export function scanGitHistorySecrets(cwd = process.cwd(), { commits = 50, ignoreRules = [] } = {}) {
+  if (!isGitRepo(cwd)) return { ok: false, error: 'Not inside a Git repository.' };
+  const limit = Math.max(1, Math.min(500, Number(commits) || 50));
+  const res = spawnSync(
+    'git',
+    ['log', `-n`, String(limit), '-p', '--no-color', '-U0', '--format=__RV_COMMIT__:%h'],
+    { cwd, encoding: 'utf8', windowsHide: true, timeout: 25000, maxBuffer: 12 * 1024 * 1024 },
+  );
+  if (res.status !== 0) {
+    const errText = (res.stderr || '').trim();
+    if (/does not have any commits yet/i.test(errText)) {
+      return { ok: true, commitsScanned: 0, findings: [] };
+    }
+    return { ok: false, error: errText || 'git log failed' };
+  }
+
+  const ignored = new Set(ignoreRules);
+  const activeRules = SECRET_RULES.filter((r) => !ignored.has(r.id));
+  const findings = [];
+  const seen = new Set();
+  let currentCommit = '';
+  let currentFile = '';
+  let commitsScanned = 0;
+
+  for (const rawLine of String(res.stdout || '').split(/\r?\n/)) {
+    if (rawLine.startsWith('__RV_COMMIT__:')) {
+      currentCommit = rawLine.slice('__RV_COMMIT__:'.length).trim();
+      commitsScanned += 1;
+      currentFile = '';
+      continue;
+    }
+    if (rawLine.startsWith('+++ ')) {
+      const nextPath = rawLine.slice(4).trim();
+      currentFile = nextPath === '/dev/null' ? '' : nextPath.replace(/^b\//, '');
+      continue;
+    }
+    if (!currentFile || !rawLine.startsWith('+') || rawLine.startsWith('+++')) continue;
+    if (/(?:^|\/)(?:test|tests)\/|\.test\.[cm]?[jt]s$/i.test(currentFile)) continue;
+
+    const line = rawLine.slice(1);
+    for (const rule of activeRules) {
+      const m = line.match(rule.rx);
+      if (!m) continue;
+      const masked = maskSecret(m[0]);
+      const dedupeKey = `${rule.id}|${currentFile}|${masked}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      findings.push({
+        ruleId: rule.id,
+        tier: 'security',
+        category: 'secrets',
+        severity: rule.severity,
+        penalty: rule.penalty,
+        title: `${rule.title} (in Git history commit ${currentCommit})`,
+        hint: 'Rotate this key immediately — deleting it in a later commit leaves it readable in Git history.',
+        file: `${currentCommit}:${currentFile}`,
+        line: 1,
+        excerpt: `Matched ${masked}`,
+      });
+    }
+  }
+
+  return { ok: true, commitsScanned, findings };
 }

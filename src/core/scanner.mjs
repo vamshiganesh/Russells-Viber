@@ -287,6 +287,61 @@ export function scanCodeText(text, filename = 'snippet.html', { ignoreRules = []
   return findings;
 }
 
+export function scoreReportFindings(findings, { protocolChecks = {}, shouldCheckProtocol = false, securityOnly = false } = {}) {
+  const categoryPenalties = { taste: 0, copy: 0, clicks: 0, secrets: 0, hygiene: 0, protocol: 0 };
+  const seenRuleCount = new Map();
+  let securityPenalty = 0;
+  let craftPenalty = 0;
+
+  for (const f of findings) {
+    const key = `${f.ruleId}::${f.file}`;
+    const n = (seenRuleCount.get(key) || 0) + 1;
+    seenRuleCount.set(key, n);
+    const weight = n === 1 ? 1 : n === 2 ? 0.4 : 0.15;
+    const pts = f.penalty * weight;
+    categoryPenalties[f.category] = (categoryPenalties[f.category] || 0) + pts;
+    if (f.tier === 'security') securityPenalty += pts;
+    else craftPenalty += pts;
+  }
+
+  if (shouldCheckProtocol) {
+    if (!protocolChecks.goal) categoryPenalties.protocol += 3;
+    if (!protocolChecks.invariants) categoryPenalties.protocol += 3;
+    if (!protocolChecks.tokensOrRules) categoryPenalties.protocol += 2;
+    if (!protocolChecks.ledger) categoryPenalties.protocol += 2;
+  }
+
+  const breakdown = {};
+  let totalScore = 0;
+  for (const [cat, max] of Object.entries(CATEGORY_MAX)) {
+    const earned = Math.max(0, Math.round(max - Math.min(max, categoryPenalties[cat] || 0)));
+    breakdown[cat] = { earned, max };
+    totalScore += earned;
+  }
+
+  const criticalSecrets = findings.filter((f) => f.category === 'secrets').length;
+  let securityScore = Math.max(0, Math.round(100 - Math.min(100, securityPenalty * 2.2)));
+  if (criticalSecrets > 0) {
+    totalScore = Math.min(totalScore, 45);
+    securityScore = Math.min(securityScore, 45);
+  }
+  const craftScore = Math.max(0, Math.round(100 - Math.min(100, craftPenalty * 2.2)));
+  if (securityOnly) totalScore = securityScore;
+
+  return {
+    score: totalScore,
+    securityScore,
+    craftScore,
+    grade: gradeForScore(totalScore),
+    verdict: verdictForScore(totalScore, { securityOnly }),
+    criticalCount: findings.filter((f) => f.severity === 'critical').length,
+    highCount: findings.filter((f) => f.severity === 'high').length,
+    securityCount: findings.filter((f) => f.tier === 'security').length,
+    craftCount: findings.filter((f) => f.tier !== 'security').length,
+    breakdown,
+  };
+}
+
 function finalizeReport({ absTarget, files, checkProtocol, maxFileLines, ignoreRules, mode, securityOnly = false }) {
   const ignored = new Set((ignoreRules || []).map((r) => String(r).toUpperCase()));
   const findings = [];
@@ -402,48 +457,7 @@ function finalizeReport({ absTarget, files, checkProtocol, maxFileLines, ignoreR
     ledger: hasAnchor(absTarget, 'todo.md') || hasAnchor(absTarget, 'done.md'),
   };
 
-  const categoryPenalties = { taste: 0, copy: 0, clicks: 0, secrets: 0, hygiene: 0, protocol: 0 };
-  const seenRuleCount = new Map();
-  let securityPenalty = 0;
-  let craftPenalty = 0;
-
-  for (const f of findings) {
-    const key = `${f.ruleId}::${f.file}`;
-    const n = (seenRuleCount.get(key) || 0) + 1;
-    seenRuleCount.set(key, n);
-    const weight = n === 1 ? 1 : n === 2 ? 0.4 : 0.15;
-    const pts = f.penalty * weight;
-    categoryPenalties[f.category] = (categoryPenalties[f.category] || 0) + pts;
-    if (f.tier === 'security') securityPenalty += pts;
-    else craftPenalty += pts;
-  }
-
-  if (shouldCheckProtocol) {
-    if (!protocolChecks.goal) categoryPenalties.protocol += 3;
-    if (!protocolChecks.invariants) categoryPenalties.protocol += 3;
-    if (!protocolChecks.tokensOrRules) categoryPenalties.protocol += 2;
-    if (!protocolChecks.ledger) categoryPenalties.protocol += 2;
-  }
-
-  const breakdown = {};
-  let totalScore = 0;
-  for (const [cat, max] of Object.entries(CATEGORY_MAX)) {
-    const earned = Math.max(0, Math.round(max - Math.min(max, categoryPenalties[cat] || 0)));
-    breakdown[cat] = { earned, max };
-    totalScore += earned;
-  }
-
-  const criticalSecrets = findings.filter((f) => f.category === 'secrets').length;
-  let securityScore = Math.max(0, Math.round(100 - Math.min(100, securityPenalty * 2.2)));
-  if (criticalSecrets > 0) {
-    totalScore = Math.min(totalScore, 45);
-    securityScore = Math.min(securityScore, 45);
-  }
-  const craftScore = Math.max(0, Math.round(100 - Math.min(100, craftPenalty * 2.2)));
-
-  if (securityOnly) {
-    totalScore = securityScore;
-  }
+  const scored = scoreReportFindings(findings, { protocolChecks, shouldCheckProtocol, securityOnly });
 
   return {
     target: toPosix(absTarget),
@@ -452,16 +466,8 @@ function finalizeReport({ absTarget, files, checkProtocol, maxFileLines, ignoreR
     scannedFiles,
     totalLines,
     uniqueHexes: uniqueHexes.size,
-    score: totalScore,
-    securityScore,
-    craftScore,
-    grade: gradeForScore(totalScore),
-    verdict: verdictForScore(totalScore, { securityOnly }),
-    criticalCount: findings.filter((f) => f.severity === 'critical').length,
-    highCount: findings.filter((f) => f.severity === 'high').length,
-    securityCount: findings.filter((f) => f.tier === 'security').length,
-    craftCount: findings.filter((f) => f.tier !== 'security').length,
-    breakdown,
+    ...scored,
+    shouldCheckProtocol,
     protocolChecks,
     findings,
     timestamp: new Date().toISOString(),

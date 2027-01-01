@@ -3,6 +3,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { scanFiles, formatRuleTitle } from '../core/scanner.mjs';
 import { getChangedFiles, isGitRepo } from '../core/git.mjs';
+import { loadBaseline, applyBaselineToReport } from '../core/baseline.mjs';
 import { findProjectRoot, readJsonSafe, writeJsonSafe, exists } from '../core/fs-utils.mjs';
 import { loadState, loadProjectConfig } from '../core/config.mjs';
 import { header, c } from '../core/ui.mjs';
@@ -121,7 +122,7 @@ export function runGate(args = {}) {
 
   const cfg = loadProjectConfig(rootDir);
   const changed = isGitRepo(rootDir) ? getChangedFiles('HEAD', rootDir) : [];
-  const report = scanFiles(changed, rootDir, {
+  let report = scanFiles(changed, rootDir, {
     checkProtocol: false,
     maxFileLines: cfg.maxFileLines,
     ignoreRules: cfg.ignoreRules,
@@ -129,6 +130,10 @@ export function runGate(args = {}) {
     securityOnly: !strictCraft,
     mode: 'gate',
   });
+  const baseline = loadBaseline(rootDir);
+  if (baseline.exists) {
+    report = applyBaselineToReport(report, baseline, { shouldCheckProtocol: false });
+  }
 
   const minScore = args.min ? Number(args.min) : 85;
   const scanFailed =

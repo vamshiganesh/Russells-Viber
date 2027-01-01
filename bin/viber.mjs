@@ -59,8 +59,8 @@ function showHelp() {
   console.log(`    ${c.accent('roast')}     Live URL audit (headers, dotfiles, bundles, Supabase) <url> [--fix] [--allow-local] [--security-only] [--card]`);
   console.log(`    ${c.accent('style')}     6 Physical-Artifact Design Kits [list|show <kit>|apply <kit>] [--out dir] [--force]\n`);
   console.log(`  ${c.bold('SCAN & INTEGRATION')}`);
-  console.log(`    ${c.accent('scan')}      [dir] [--staged] [--diff[=ref]] [--security-only] [--strict] [--min N] [--no-state] [--quiet] [--calm]`);
-  console.log(`              [--card] [--json] [--md] [--sarif] [--badge out.svg] [--ignore-rule ID,ID] [--all]`);
+  console.log(`    ${c.accent('scan')}      [dir] [--staged] [--diff[=ref]] [--history[=N]] [--save-baseline|--no-baseline|--clear-baseline]`);
+  console.log(`              [--security-only] [--strict] [--min N] [--no-state] [--quiet] [--calm] [--card] [--sarif] [--badge out.svg]`);
   console.log(`    ${c.accent('deps')}      Slop-Squat Swatter — audit package.json [--online] [--json] [--calm]`);
   console.log(`    ${c.accent('mcp')}       Zero-dep token-minimal MCP stdio server (6 tools, ~421 tokens) [--config] [--global] [--json]\n`);
   console.log(`  ${c.bold('ADVANCED / QA UTILITIES')}`);
@@ -163,6 +163,10 @@ async function main() {
         noState: Boolean(flags['no-state']),
         noProtocol: flags['no-protocol'],
         ignoreRule: flags['ignore-rule'],
+        saveBaseline: Boolean(flags['save-baseline']),
+        clearBaseline: Boolean(flags['clear-baseline']),
+        noBaseline: Boolean(flags['no-baseline']),
+        history: flags.history,
       });
     case 'precook': {
       const arg1 = positional[1];
