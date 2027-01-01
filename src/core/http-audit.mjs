@@ -12,8 +12,9 @@ const MAX_ASSETS = 12;
 
 export function isPrivateIp(ip) {
   if (!ip) return true;
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
+  const cleaned = String(ip).split('%')[0].trim(); // Strip IPv6 zone IDs like fe80::1%eth0
+  if (net.isIPv4(cleaned)) {
+    const [a, b] = cleaned.split('.').map(Number);
     if (a === 0 || a === 10 || a === 127) return true;
     if (a === 169 && b === 254) return true; // link-local / cloud metadata
     if (a === 172 && b >= 16 && b <= 31) return true;
@@ -21,12 +22,21 @@ export function isPrivateIp(ip) {
     if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
     return false;
   }
-  if (net.isIPv6(ip)) {
-    const lower = ip.toLowerCase();
+  if (net.isIPv6(cleaned)) {
+    const lower = cleaned.toLowerCase();
     if (lower === '::1' || lower === '::') return true;
-    if (lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80:')) return true;
+    if (lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe8') || lower.startsWith('fe9') || lower.startsWith('fea') || lower.startsWith('feb')) return true;
     if (lower.startsWith('::ffff:')) {
-      return isPrivateIp(lower.slice(7));
+      const tail = lower.slice(7);
+      if (net.isIPv4(tail)) return isPrivateIp(tail);
+      // Handle hex-mapped IPv4-in-IPv6 like ::ffff:7f00:1
+      const hexParts = tail.split(':');
+      if (hexParts.length === 2 && hexParts.every((p) => /^[0-9a-f]{1,4}$/.test(p))) {
+        const hi = parseInt(hexParts[0], 16);
+        const lo = parseInt(hexParts[1], 16);
+        const dotted = `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
+        return isPrivateIp(dotted);
+      }
     }
     return false;
   }
@@ -96,28 +106,61 @@ async function readBoundedText(response, maxBytes = MAX_BODY_BYTES) {
   return { text: merged.toString('utf8'), bytes, truncated };
 }
 
-async function safeFetch(url, { timeoutMs = DEFAULT_TIMEOUT_MS, maxBytes = MAX_BODY_BYTES, redirect = 'follow', allowLocal = false } = {}) {
+const MAX_REDIRECT_HOPS = 5;
+
+export function formatKb(bytes) {
+  if (bytes < 1024) return bytes === 0 ? '0 KB' : '<1 KB';
+  if (bytes < 10_240) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${Math.round(bytes / 1024)} KB`;
+}
+
+export function looksMinifiedOrVendor(content, assetPath = '') {
+  if (/(?:vendor|framework|polyfill|runtime-main|chunks\/)/i.test(assetPath)) return true;
+  const lines = String(content).split(/\r?\n/);
+  const avgLen = content.length / Math.max(1, lines.length);
+  return avgLen > 500 && content.length > 1000;
+}
+
+async function safeFetch(url, { timeoutMs = DEFAULT_TIMEOUT_MS, maxBytes = MAX_BODY_BYTES, followRedirects = true, allowLocal = false } = {}) {
+  let currentUrl = String(url);
   const start = Date.now();
-  const res = await fetch(url, {
-    redirect,
-    signal: AbortSignal.timeout(timeoutMs),
-    headers: {
-      'user-agent': 'Russells-Viber-Roast/1.1 (+https://github.com/vamshiganesh/Russells-Viber)',
-      accept: 'text/html,application/javascript,text/css,application/json;q=0.9,*/*;q=0.5',
-    },
-  });
-  const ttfbMs = Date.now() - start;
-  if (redirect === 'follow' && res.url && res.url !== String(url)) {
-    const check = await validateTargetUrl(res.url, { allowLocal });
+  const maxHops = followRedirects ? MAX_REDIRECT_HOPS : 0;
+
+  for (let hop = 0; hop <= maxHops; hop += 1) {
+    // Validate EVERY hop (root, redirect target, asset, probe) BEFORE sending the outbound request.
+    const check = await validateTargetUrl(currentUrl, { allowLocal });
     if (!check.ok) {
-      await res.body?.cancel().catch(() => {
-        // Cancel disallowed redirect body without throwing.
-      });
-      throw new Error(`Redirect blocked: ${check.error}`);
+      throw new Error(hop === 0 ? check.error : `Redirect blocked: ${check.error}`);
     }
+
+    const res = await fetch(check.url, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: {
+        'user-agent': 'Russells-Viber-Roast/1.1 (+https://github.com/vamshiganesh/Russells-Viber)',
+        accept: 'text/html,application/javascript,text/css,application/json;q=0.9,*/*;q=0.5',
+      },
+    });
+
+    const isRedirect = res.status >= 300 && res.status < 400;
+    const location = res.headers.get('location');
+    if (followRedirects && isRedirect && location) {
+      await res.body?.cancel().catch(() => {
+        // Cancel redirect body cleanly before next hop.
+      });
+      if (hop === maxHops) {
+        throw new Error(`Exceeded maximum redirects (${MAX_REDIRECT_HOPS}).`);
+      }
+      currentUrl = new URL(location, check.url).href;
+      continue;
+    }
+
+    const ttfbMs = Date.now() - start;
+    const body = await readBoundedText(res, maxBytes);
+    return { res, finalUrl: check.url.href, ttfbMs, ...body };
   }
-  const body = await readBoundedText(res, maxBytes);
-  return { res, ttfbMs, ...body };
+
+  throw new Error(`Exceeded maximum redirects (${MAX_REDIRECT_HOPS}).`);
 }
 
 function extractJwtRoleFindings(content, sourceLabel) {
@@ -346,7 +389,8 @@ function auditHtmlEssentials(html) {
   check(/<html\b[^>]*\blang=["'][^"']+["']/i.test(html), 'LIVE-UX-001', 'low', 2, 'Missing lang attribute on <html>', 'Add lang="en" (or primary locale) for screen readers and translation.');
   check(/<meta\b[^>]*name=["']viewport["']/i.test(html), 'LIVE-UX-002', 'medium', 5, 'Missing mobile viewport meta tag', 'Add <meta name="viewport" content="width=device-width, initial-scale=1.0">.');
   check(/<title\b[^>]*>[^<]+<\/title>/i.test(html), 'LIVE-UX-003', 'low', 3, 'Missing non-empty <title>', 'Add a clear, product-specific page title.');
-  check(/<meta\b[^>]*name=["']description["'][^>]*content=["'][^"']+["']/i.test(html), 'LIVE-UX-004', 'low', 2, 'Missing meta description', 'Add a concise 1-sentence description for search and link previews.');
+  const hasMetaDesc = /<meta\b(?=[^>]*\bname=["']description["'])(?=[^>]*\bcontent=["'][^"']+["'])[^>]*>/i.test(html);
+  check(hasMetaDesc, 'LIVE-UX-004', 'low', 2, 'Missing meta description', 'Add a concise 1-sentence description for search and link previews.');
   check(/property=["']og:(?:title|image)["']/i.test(html), 'LIVE-UX-005', 'low', 2, 'Missing OpenGraph preview tags (og:title / og:image)', 'Add og:title and og:image so links render richly when shared.');
   check(/<h1\b/i.test(html), 'LIVE-UX-006', 'low', 2, 'Missing <h1> primary heading', 'Give each page one clear semantic <h1>.');
 
@@ -426,15 +470,23 @@ async function probeExposedPaths(baseUrl, { allowLocal = false } = {}) {
     },
   ];
 
+  const results = await Promise.allSettled(
+    probes.map(async (probe) => {
+      const url = new URL(probe.path, baseUrl.origin);
+      const { res, text } = await safeFetch(url, { timeoutMs: 4000, maxBytes: 16_384, followRedirects: false, allowLocal });
+      const exposed = res.status === 200 && probe.verify(text);
+      return { probe, status: res.status, exposed };
+    }),
+  );
+
   const findings = [];
   const checked = [];
-  for (const probe of probes) {
-    const url = new URL(probe.path, baseUrl.origin);
-    try {
-      const { res, text } = await safeFetch(url, { timeoutMs: 4000, maxBytes: 16_384, redirect: 'manual', allowLocal });
-      const exposed = res.status === 200 && probe.verify(text);
-      checked.push({ path: probe.path, status: res.status, exposed });
-      if (exposed) {
+  for (let i = 0; i < probes.length; i += 1) {
+    const r = results[i];
+    const probe = probes[i];
+    if (r.status === 'fulfilled') {
+      checked.push({ path: probe.path, status: r.value.status, exposed: r.value.exposed });
+      if (r.value.exposed) {
         findings.push({
           ruleId: probe.ruleId,
           tier: 'security',
@@ -448,7 +500,7 @@ async function probeExposedPaths(baseUrl, { allowLocal = false } = {}) {
           excerpt: `HTTP 200 matched ${probe.path} signature`,
         });
       }
-    } catch {
+    } else {
       checked.push({ path: probe.path, status: 'err', exposed: false });
     }
   }
@@ -477,7 +529,7 @@ export async function roastUrl(rawUrl, opts = {}) {
     return { ok: false, error: `Failed to fetch ${rawUrl}: ${err.message}` };
   }
 
-  const finalUrl = new URL(rootFetch.res.url || check.url.href);
+  const finalUrl = new URL(rootFetch.finalUrl || rootFetch.res.url || check.url.href);
   const isHttps = finalUrl.protocol === 'https:';
   const html = rootFetch.text;
   let totalBytes = rootFetch.bytes;
@@ -491,9 +543,26 @@ export async function roastUrl(rawUrl, opts = {}) {
   const fetchedAssets = [];
   const assetFindings = [];
 
-  for (const asset of assets) {
-    try {
-      const aFetch = await safeFetch(asset.url, { timeoutMs: 5000, allowLocal });
+  // Bounded parallel asset fetches (4 concurrent) + concurrent dotfile probes
+  const probePromise = probes ? probeExposedPaths(finalUrl, { allowLocal }) : Promise.resolve({ findings: [], checked: [] });
+  const CONCURRENCY = 4;
+  for (let i = 0; i < assets.length; i += CONCURRENCY) {
+    const batch = assets.slice(i, i + CONCURRENCY);
+    const settled = await Promise.allSettled(
+      batch.map(async (asset) => {
+        const aFetch = await safeFetch(asset.url, { timeoutMs: 5000, allowLocal });
+        return { asset, aFetch };
+      }),
+    );
+
+    for (let j = 0; j < settled.length; j += 1) {
+      const s = settled[j];
+      const asset = batch[j];
+      if (s.status !== 'fulfilled') {
+        fetchedAssets.push({ path: asset.url.pathname, kind: asset.kind, status: 'err', bytes: 0, error: s.reason?.message });
+        continue;
+      }
+      const { aFetch } = s.value;
       totalBytes += aFetch.bytes;
       const label = asset.url.pathname || asset.url.href;
       fetchedAssets.push({ path: label, kind: asset.kind, status: aFetch.res.status, bytes: aFetch.bytes });
@@ -517,22 +586,24 @@ export async function roastUrl(rawUrl, opts = {}) {
           }
         }
 
+        // Always scan every served bundle for live secrets & JWTs
+        assetFindings.push(...extractLiveSecretFindings(aFetch.text, label));
+
+        // Skip noisy source-hygiene checks on minified/vendor JS bundles (still catch SEC-* secrets!)
+        const isMinifiedJs = asset.kind === 'js' && looksMinifiedOrVendor(aFetch.text, label);
+        const assetIgnore = isMinifiedJs
+          ? [...new Set([...ignoreRules, 'HYG-001', 'HYG-002', 'GOBLIN-004', 'CHAINSAW-001', 'POLY-001'])]
+          : ignoreRules;
         const ext = asset.kind === 'css' ? '.css' : '.js';
         const pseudo = label.endsWith(ext) ? label : `${label}${ext}`;
-        assetFindings.push(...extractLiveSecretFindings(aFetch.text, label));
-        assetFindings.push(...scanCodeText(aFetch.text, pseudo, { ignoreRules, securityOnly }));
+        assetFindings.push(...scanCodeText(aFetch.text, pseudo, { ignoreRules: assetIgnore, securityOnly }));
       }
-    } catch (err) {
-      fetchedAssets.push({ path: asset.url.pathname, kind: asset.kind, status: 'err', bytes: 0, error: err.message });
     }
   }
 
-  let probeResult = { findings: [], checked: [] };
-  if (probes) {
-    probeResult = await probeExposedPaths(finalUrl, { allowLocal });
-  }
-
+  const probeResult = await probePromise;
   const totalKb = Math.round(totalBytes / 1024);
+  const sizeLabel = formatKb(totalBytes);
   const perfFindings = [];
   if (!securityOnly && totalBytes > 1_200_000) {
     perfFindings.push({
@@ -586,6 +657,7 @@ export async function roastUrl(rawUrl, opts = {}) {
     ttfbMs: rootFetch.ttfbMs,
     totalBytes,
     totalKb,
+    sizeLabel,
     assetsFetched: fetchedAssets.length,
     assets: fetchedAssets,
     headerStatus,

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { roastUrl } from '../core/http-audit.mjs';
 import { formatRuleTitle, verdictForScore } from '../core/scanner.mjs';
-import { renderBadgeSvg } from '../reporters/index.mjs';
+import { renderBadgeSvg, renderSarifReport } from '../reporters/index.mjs';
 import { writeFileSafe } from '../core/fs-utils.mjs';
 import { header, c, bar, padRight } from '../core/ui.mjs';
 
@@ -20,11 +20,12 @@ function renderRoastCardAscii(report) {
   const secN = Math.round((report.securityScore / 100) * 14);
   const craftN = Math.round((report.craftScore / 100) * 14);
 
+  const size = report.sizeLabel || `${report.totalKb} KB`;
   return [
     `╔${line}╗`,
     row('RUSSELLS-VIBER · LIVE URL ROAST CARD'),
     `╠${line}╣`,
-    row(`URL: ${host}   HTTP ${report.status}   ${report.ttfbMs}ms   ${report.totalKb}KB`),
+    row(`URL: ${host}   HTTP ${report.status}   ${report.ttfbMs}ms   ${size}`),
     row(`SCORE: ${String(report.score).padStart(3)}/100   GRADE: ${report.grade.padEnd(2)}   ${report.verdict}`),
     `╟${thin}╢`,
     row(`SECURITY  ${'█'.repeat(secN)}${'░'.repeat(14 - secN)}  ${String(report.securityScore).padStart(3)}/100  (${report.securityCount})`),
@@ -95,14 +96,19 @@ export async function runRoast(args = {}) {
     writeFileSafe(path.resolve(args.badge), renderBadgeSvg(report), { force: true });
   }
 
-  if (args.json) {
+  if (args.sarif) {
+    console.log(JSON.stringify(renderSarifReport(report), null, 2));
+  } else if (args.json) {
     console.log(JSON.stringify(report, null, 2));
   } else if (args.md) {
     console.log(renderRoastMarkdown(report));
   } else if (args.card) {
     console.log(renderRoastCardAscii(report));
+  } else if (args.quiet) {
+    console.log(`${report.score}/100 (${report.grade}) · security ${report.securityScore}/100 · craft ${report.craftScore}/100 · ${report.findings.length} findings`);
   } else {
-    console.log(header(calm ? 'Live URL Audit' : 'Live URL Roast', `${report.status} · ${report.ttfbMs}ms · ${report.totalKb} KB`));
+    const size = report.sizeLabel || `${report.totalKb} KB`;
+    console.log(header(calm ? 'Live URL Audit' : 'Live URL Roast', `${report.status} · ${report.ttfbMs}ms · ${size}`));
     const scoreTone = report.score >= 85 ? c.ok : report.score >= 65 ? c.warn : c.err;
     console.log(`  ${c.muted('TARGET')} ${report.url}`);
     console.log(`  ${scoreTone(c.bold(`${report.score}/100`))}  ${c.bold(`GRADE ${report.grade}`)}  ${c.muted('·')}  ${report.verdict}\n`);
