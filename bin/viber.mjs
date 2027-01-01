@@ -56,7 +56,7 @@ function showHelp() {
   console.log(`  ${c.bold('CORE WORKFLOWS (start here)')}`);
   console.log(`    ${c.accent('init')}      [--ide auto|all|claude,codex,cursor,copilot,gemini,windsurf] [--mcp [--global]] [--root-files] [--no-hooks] [--force]`);
   console.log(`    ${c.accent('gate')}      Stop-hook quality gate [--format plain|claude|cursor|gemini] [--strict-craft] [--run-tests] [--check-notepad]`);
-  console.log(`    ${c.accent('roast')}     Live URL audit (headers, cookies, dotfiles, served bundles) <url> [--allow-local] [--security-only] [--quiet] [--sarif] [--card]`);
+  console.log(`    ${c.accent('roast')}     Live URL audit (headers, dotfiles, bundles, Supabase) <url> [--fix] [--allow-local] [--security-only] [--card]`);
   console.log(`    ${c.accent('style')}     6 Physical-Artifact Design Kits [list|show <kit>|apply <kit>] [--out dir] [--force]\n`);
   console.log(`  ${c.bold('SCAN & INTEGRATION')}`);
   console.log(`    ${c.accent('scan')}      [dir] [--staged] [--diff[=ref]] [--security-only] [--strict] [--min N] [--no-state] [--quiet] [--calm]`);
@@ -136,6 +136,7 @@ async function main() {
         md: Boolean(flags.md),
         sarif: Boolean(flags.sarif),
         quiet: Boolean(flags.quiet),
+        fix: Boolean(flags.fix),
         badge: flags.badge,
         calm: Boolean(flags.calm),
         all: Boolean(flags.all),

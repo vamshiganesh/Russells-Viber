@@ -51,6 +51,9 @@ function renderRoastMarkdown(report) {
       lines.push(`- ...and ${report.findings.length - 20} more findings.`);
     }
   }
+  if (report.remediation) {
+    lines.push('', `### Quick Header Fix (\`${report.remediation.filename}\` — ${report.remediation.platform})`, '', '```', report.remediation.snippet, '```');
+  }
   return `${lines.join('\n')}\n`;
 }
 
@@ -140,6 +143,16 @@ export async function runRoast(args = {}) {
     }
     if (args.badge) {
       console.log(`\n  ${c.ok('BADGE')} Wrote SVG badge → ${path.resolve(args.badge)}`);
+    }
+    if (report.remediation) {
+      if (args.fix) {
+        console.log(`\n  ${c.bold('SUGGESTED FIX')} ${c.muted(`(${report.remediation.platform} · ${report.remediation.filename})`)}`);
+        for (const line of report.remediation.snippet.split('\n')) {
+          console.log(`  ${c.muted('│')} ${line}`);
+        }
+      } else {
+        console.log(`\n  ${c.muted(`Tip: re-run with --fix for a copy-paste ${report.remediation.filename} patch (${report.remediation.fixesCount} header fix(es)).`)}`);
+      }
     }
     console.log('');
   }

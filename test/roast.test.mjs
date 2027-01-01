@@ -4,7 +4,9 @@ import http from 'node:http';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { isPrivateIp, validateTargetUrl, roastUrl } from '../src/core/http-audit.mjs';
+import { isPrivateIp, validateTargetUrl, roastUrl, safeFetch } from '../src/core/http-audit.mjs';
+import { extractSupabaseConfigs, probeSupabaseAnonExposure } from '../src/core/http-probes.mjs';
+import { buildHeaderRemediation, detectHostPlatform } from '../src/core/http-fixes.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -203,6 +205,79 @@ test('roast skips noisy hygiene rules on minified vendor JS while still catching
     assert.ok(ids.has('LIVE-002'), 'Must still catch live payment key inside minified vendor bundle');
     assert.ok(!ids.has('HYG-001'), 'Must skip noisy empty-catch rule on minified vendor bundle');
     assert.ok(!ids.has('GOBLIN-004'), 'Must skip noisy innerHTML heuristic on minified vendor bundle');
+  } finally {
+    await closeServer(server);
+  }
+});
+
+test('Supabase anon exposure probe reports OpenAPI paths without reading table rows', async () => {
+  const hdr = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const anonPay = Buffer.from(JSON.stringify({ role: 'anon', iss: 'supabase', ref: 'abcxyz12' })).toString('base64url');
+  const svcPay = Buffer.from(JSON.stringify({ role: 'service_role', iss: 'supabase' })).toString('base64url');
+  const anonJwt = `${hdr}.${anonPay}.syntheticAnonSignature123`;
+  const svcJwt = `${hdr}.${svcPay}.syntheticSvcSignature123`;
+
+  const extracted = extractSupabaseConfigs(`const u = "https://abcxyz12.supabase.co"; const k = "${anonJwt}"; const s = "${svcJwt}";`);
+  assert.equal(extracted.length, 1);
+  assert.equal(extracted[0].url, 'https://abcxyz12.supabase.co');
+  assert.equal(extracted[0].anonKey, anonJwt, 'Must pair anon JWT and ignore service_role JWT');
+
+  const requestedPaths = [];
+  const { server, url } = await startServer((req, res) => {
+    requestedPaths.push(req.url);
+    if (req.url === '/rest/v1/') {
+      res.writeHead(200, { 'content-type': 'application/openapi+json' });
+      res.end(JSON.stringify({ swagger: '2.0', paths: { '/': {}, '/users': {}, '/invoices': {}, '/rpc/ping': {} } }));
+      return;
+    }
+    res.writeHead(404);
+    res.end('nope');
+  });
+
+  try {
+    const res = await probeSupabaseAnonExposure([{ url, anonKey: anonJwt }], safeFetch, { allowLocal: true });
+    assert.deepEqual(requestedPaths, ['/rest/v1/'], 'Must ONLY request OpenAPI root — never dump table rows');
+    assert.equal(res.checked[0].tableCount, 2);
+    assert.equal(res.findings.length, 1);
+    assert.equal(res.findings[0].ruleId, 'LIVE-003');
+    assert.ok(!JSON.stringify(res).includes(anonJwt), 'Anon JWT must be masked in output');
+  } finally {
+    await closeServer(server);
+  }
+});
+
+test('buildHeaderRemediation emits host-specific patches and roast --fix prints them', async () => {
+  const status = { csp: false, hsts: false, nosniff: false, frameGuard: false, referrerPolicy: false };
+  const makeHdr = (obj) => ({ get: (k) => obj[k.toLowerCase()] || '' });
+
+  assert.equal(detectHostPlatform(makeHdr({ 'x-vercel-id': 'iad1::abc' })), 'vercel');
+  assert.equal(detectHostPlatform(makeHdr({ 'x-nf-request-id': 'xyz' })), 'netlify');
+  assert.equal(detectHostPlatform(makeHdr({ 'x-powered-by': 'Next.js' })), 'nextjs');
+
+  const vercelFix = buildHeaderRemediation(status, [], makeHdr({ 'x-vercel-id': 'iad1' }), true);
+  assert.equal(vercelFix.filename, 'vercel.json');
+  assert.ok(JSON.parse(vercelFix.snippet).headers[0].headers.some((h) => h.key === 'Content-Security-Policy'));
+
+  const netlifyFix = buildHeaderRemediation(status, [], makeHdr({ 'x-nf-request-id': 'nf1' }), true);
+  assert.equal(netlifyFix.filename, '_headers');
+  assert.match(netlifyFix.snippet, /Strict-Transport-Security:/);
+
+  const nextFix = buildHeaderRemediation(status, [{ ruleId: 'HDR-007', title: 'Stack fingerprint leaked via X-Powered-By (Next.js)' }], makeHdr({ 'x-powered-by': 'Next.js' }), true);
+  assert.equal(nextFix.filename, 'next.config.mjs');
+  assert.match(nextFix.snippet, /poweredByHeader: false/);
+
+  const clean = buildHeaderRemediation({ csp: true, hsts: true, nosniff: true, frameGuard: true, referrerPolicy: true }, [], makeHdr({}), true);
+  assert.equal(clean, null);
+
+  const { server, url } = await startServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html', 'x-vercel-id': 'sfo1::test' });
+    res.end('<!DOCTYPE html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>App</title></head><body><h1>App</h1></body></html>');
+  });
+  try {
+    const out = await execFileAsync(process.execPath, [BIN, 'roast', url, '--allow-local', '--fix'], { encoding: 'utf8' });
+    assert.match(out.stdout, /SUGGESTED FIX/);
+    assert.match(out.stdout, /vercel\.json/);
+    assert.match(out.stdout, /Content-Security-Policy/);
   } finally {
     await closeServer(server);
   }

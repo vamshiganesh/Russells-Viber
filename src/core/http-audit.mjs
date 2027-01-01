@@ -4,11 +4,20 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
 import { scanCodeText, gradeForScore, verdictForScore } from './scanner.mjs';
-import { maskSecret } from './ui.mjs';
+import {
+  extractLiveSecretFindings,
+  extractSupabaseConfigs,
+  probeSupabaseAnonExposure,
+  auditHeaders,
+  auditHtmlEssentials,
+  probeExposedPaths,
+} from './http-probes.mjs';
+import { buildHeaderRemediation } from './http-fixes.mjs';
 
 const DEFAULT_TIMEOUT_MS = 8000;
 const MAX_BODY_BYTES = 1_500_000; // 1.5 MB cap per response
 const MAX_ASSETS = 12;
+const MAX_REDIRECT_HOPS = 5;
 
 export function isPrivateIp(ip) {
   if (!ip) return true;
@@ -34,8 +43,7 @@ export function isPrivateIp(ip) {
       if (hexParts.length === 2 && hexParts.every((p) => /^[0-9a-f]{1,4}$/.test(p))) {
         const hi = parseInt(hexParts[0], 16);
         const lo = parseInt(hexParts[1], 16);
-        const dotted = `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
-        return isPrivateIp(dotted);
+        return isPrivateIp(`${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`);
       }
     }
     return false;
@@ -102,11 +110,8 @@ async function readBoundedText(response, maxBytes = MAX_BODY_BYTES) {
   } finally {
     reader.releaseLock();
   }
-  const merged = Buffer.concat(chunks.map((c) => Buffer.from(c)));
-  return { text: merged.toString('utf8'), bytes, truncated };
+  return { text: Buffer.concat(chunks.map((c) => Buffer.from(c))).toString('utf8'), bytes, truncated };
 }
-
-const MAX_REDIRECT_HOPS = 5;
 
 export function formatKb(bytes) {
   if (bytes < 1024) return bytes === 0 ? '0 KB' : '<1 KB';
@@ -121,7 +126,7 @@ export function looksMinifiedOrVendor(content, assetPath = '') {
   return avgLen > 500 && content.length > 1000;
 }
 
-async function safeFetch(url, { timeoutMs = DEFAULT_TIMEOUT_MS, maxBytes = MAX_BODY_BYTES, followRedirects = true, allowLocal = false } = {}) {
+export async function safeFetch(url, { timeoutMs = DEFAULT_TIMEOUT_MS, maxBytes = MAX_BODY_BYTES, followRedirects = true, allowLocal = false, extraHeaders = {} } = {}) {
   let currentUrl = String(url);
   const start = Date.now();
   const maxHops = followRedirects ? MAX_REDIRECT_HOPS : 0;
@@ -139,6 +144,7 @@ async function safeFetch(url, { timeoutMs = DEFAULT_TIMEOUT_MS, maxBytes = MAX_B
       headers: {
         'user-agent': 'Russells-Viber-Roast/1.1 (+https://github.com/vamshiganesh/Russells-Viber)',
         accept: 'text/html,application/javascript,text/css,application/json;q=0.9,*/*;q=0.5',
+        ...extraHeaders,
       },
     });
 
@@ -148,9 +154,7 @@ async function safeFetch(url, { timeoutMs = DEFAULT_TIMEOUT_MS, maxBytes = MAX_B
       await res.body?.cancel().catch(() => {
         // Cancel redirect body cleanly before next hop.
       });
-      if (hop === maxHops) {
-        throw new Error(`Exceeded maximum redirects (${MAX_REDIRECT_HOPS}).`);
-      }
+      if (hop === maxHops) throw new Error(`Exceeded maximum redirects (${MAX_REDIRECT_HOPS}).`);
       currentUrl = new URL(location, check.url).href;
       continue;
     }
@@ -161,257 +165,6 @@ async function safeFetch(url, { timeoutMs = DEFAULT_TIMEOUT_MS, maxBytes = MAX_B
   }
 
   throw new Error(`Exceeded maximum redirects (${MAX_REDIRECT_HOPS}).`);
-}
-
-function extractJwtRoleFindings(content, sourceLabel) {
-  const findings = [];
-  const jwtRx = /\beyJ[A-Za-z0-9_-]{8,}\.([A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{8,}\b/g;
-  let m;
-  while ((m = jwtRx.exec(content)) !== null) {
-    try {
-      const padded = m[1].replace(/-/g, '+').replace(/_/g, '/');
-      const payload = JSON.parse(Buffer.from(padded, 'base64').toString('utf8'));
-      const role = String(payload?.role || '').toLowerCase();
-      if (role === 'service_role' || role === 'admin' || payload?.admin === true) {
-        findings.push({
-          ruleId: 'LIVE-001',
-          tier: 'security',
-          category: 'secrets',
-          severity: 'critical',
-          penalty: 25,
-          title: `[Pants-On-Before-Prod] Privileged JWT (${role || 'admin'}) exposed in client bundle`,
-          hint: 'Never ship service_role or admin JWTs to the browser. Move privileged calls to a server route and rotate the key.',
-          file: sourceLabel,
-          line: 1,
-          excerpt: `Matched ${maskSecret(m[0])}`,
-        });
-      }
-    } catch {
-      // Not a valid JSON JWT payload — skip cleanly.
-    }
-  }
-  return findings;
-}
-
-function extractLiveSecretFindings(content, sourceLabel) {
-  const findings = extractJwtRoleFindings(content, sourceLabel);
-  const liveKeyRx = new RegExp('\\b(?:sk' + '_live_|rk' + '_live_)[A-Za-z0-9]{16,}\\b', 'g');
-  let m;
-  while ((m = liveKeyRx.exec(content)) !== null) {
-    findings.push({
-      ruleId: 'LIVE-002',
-      tier: 'security',
-      category: 'secrets',
-      severity: 'critical',
-      penalty: 25,
-      title: '[Pants-On-Before-Prod] Live payment secret key exposed in served bundle',
-      hint: 'Revoke this live key immediately in your provider dashboard and move it server-side.',
-      file: sourceLabel,
-      line: 1,
-      excerpt: `Matched ${maskSecret(m[0])}`,
-    });
-  }
-  return findings;
-}
-
-function auditHeaders(headers, isHttps) {
-  const findings = [];
-  const get = (k) => headers.get(k) || '';
-  const csp = get('content-security-policy');
-  const hsts = get('strict-transport-security');
-  const nosniff = get('x-content-type-options');
-  const xfo = get('x-frame-options');
-  const refPol = get('referrer-policy');
-  const acao = get('access-control-allow-origin');
-  const acac = get('access-control-allow-credentials');
-  const poweredBy = get('x-powered-by');
-  const server = get('server');
-
-  const status = {
-    csp: Boolean(csp),
-    hsts: isHttps ? Boolean(hsts) : null,
-    nosniff: nosniff.toLowerCase().includes('nosniff'),
-    frameGuard: Boolean(xfo) || /frame-ancestors\b/i.test(csp),
-    referrerPolicy: Boolean(refPol),
-  };
-
-  if (acao.trim() === '*' && acac.toLowerCase().trim() === 'true') {
-    findings.push({
-      ruleId: 'HDR-005',
-      tier: 'security',
-      category: 'secrets',
-      severity: 'critical',
-      penalty: 18,
-      title: 'CORS allows wildcard origin (*) with credentials',
-      hint: 'Echo only explicitly allowlisted origins when Access-Control-Allow-Credentials is true.',
-      file: '(headers)',
-      line: 1,
-      excerpt: 'ACAO: * + ACAC: true',
-    });
-  }
-  if (!status.csp) {
-    findings.push({
-      ruleId: 'HDR-001',
-      tier: 'security',
-      category: 'hygiene',
-      severity: 'medium',
-      penalty: 6,
-      title: 'Missing Content-Security-Policy header',
-      hint: 'Set a strict CSP restricting script-src and object-src to reduce XSS blast radius.',
-      file: '(headers)',
-      line: 1,
-      excerpt: 'No content-security-policy header',
-    });
-  }
-  if (isHttps && !status.hsts) {
-    findings.push({
-      ruleId: 'HDR-002',
-      tier: 'security',
-      category: 'hygiene',
-      severity: 'medium',
-      penalty: 5,
-      title: 'Missing Strict-Transport-Security (HSTS) header',
-      hint: 'Add Strict-Transport-Security: max-age=31536000; includeSubDomains.',
-      file: '(headers)',
-      line: 1,
-      excerpt: 'No strict-transport-security header on HTTPS origin',
-    });
-  }
-  if (!status.nosniff) {
-    findings.push({
-      ruleId: 'HDR-003',
-      tier: 'security',
-      category: 'hygiene',
-      severity: 'low',
-      penalty: 3,
-      title: 'Missing X-Content-Type-Options: nosniff header',
-      hint: 'Set X-Content-Type-Options: nosniff to prevent MIME-confusion script execution.',
-      file: '(headers)',
-      line: 1,
-      excerpt: nosniff || 'Header missing',
-    });
-  }
-  if (!status.frameGuard) {
-    findings.push({
-      ruleId: 'HDR-004',
-      tier: 'security',
-      category: 'hygiene',
-      severity: 'low',
-      penalty: 3,
-      title: 'Missing clickjacking guard (X-Frame-Options / frame-ancestors)',
-      hint: 'Add X-Frame-Options: DENY or CSP frame-ancestors \'none\'.',
-      file: '(headers)',
-      line: 1,
-      excerpt: 'No frame restriction header',
-    });
-  }
-  if (!status.referrerPolicy) {
-    findings.push({
-      ruleId: 'HDR-006',
-      tier: 'security',
-      category: 'hygiene',
-      severity: 'low',
-      penalty: 2,
-      title: 'Missing Referrer-Policy header',
-      hint: 'Set Referrer-Policy: strict-origin-when-cross-origin.',
-      file: '(headers)',
-      line: 1,
-      excerpt: 'Header missing',
-    });
-  }
-  if (poweredBy) {
-    findings.push({
-      ruleId: 'HDR-007',
-      tier: 'craft',
-      category: 'hygiene',
-      severity: 'low',
-      penalty: 2,
-      title: `Stack fingerprint leaked via X-Powered-By (${poweredBy})`,
-      hint: 'Disable X-Powered-By in production framework config.',
-      file: '(headers)',
-      line: 1,
-      excerpt: `X-Powered-By: ${poweredBy}`,
-    });
-  } else if (/\/\d+\.\d+/.test(server)) {
-    findings.push({
-      ruleId: 'HDR-007',
-      tier: 'craft',
-      category: 'hygiene',
-      severity: 'low',
-      penalty: 1,
-      title: `Server version exposed (${server})`,
-      hint: 'Strip exact version numbers from the Server response header.',
-      file: '(headers)',
-      line: 1,
-      excerpt: `Server: ${server}`,
-    });
-  }
-
-  // Cookie hygiene (supports Node 20+ getSetCookie())
-  const cookies = typeof headers.getSetCookie === 'function'
-    ? headers.getSetCookie()
-    : (headers.get('set-cookie') ? [headers.get('set-cookie')] : []);
-
-  for (const raw of cookies) {
-    const name = raw.split('=')[0]?.trim() || 'cookie';
-    const lower = raw.toLowerCase();
-    const missing = [];
-    if (!lower.includes('httponly')) missing.push('HttpOnly');
-    if (isHttps && !lower.includes('secure')) missing.push('Secure');
-    if (!lower.includes('samesite=')) missing.push('SameSite');
-    if (missing.length > 0) {
-      findings.push({
-        ruleId: 'COOKIE-001',
-        tier: 'security',
-        category: 'hygiene',
-        severity: 'medium',
-        penalty: 5,
-        title: `Cookie "${name}" missing flags: ${missing.join(', ')}`,
-        hint: 'Add HttpOnly, Secure (HTTPS), and SameSite=Lax/Strict to session cookies.',
-        file: '(headers)',
-        line: 1,
-        excerpt: `Set-Cookie: ${name}=... (missing ${missing.join(', ')})`,
-      });
-    }
-  }
-
-  return { findings, headerStatus: status };
-}
-
-function auditHtmlEssentials(html) {
-  const findings = [];
-  const check = (cond, id, severity, penalty, title, hint) => {
-    if (!cond) {
-      findings.push({ ruleId: id, tier: 'craft', category: 'copy', severity, penalty, title, hint, file: 'index.html', line: 1, excerpt: title });
-    }
-  };
-
-  check(/<html\b[^>]*\blang=["'][^"']+["']/i.test(html), 'LIVE-UX-001', 'low', 2, 'Missing lang attribute on <html>', 'Add lang="en" (or primary locale) for screen readers and translation.');
-  check(/<meta\b[^>]*name=["']viewport["']/i.test(html), 'LIVE-UX-002', 'medium', 5, 'Missing mobile viewport meta tag', 'Add <meta name="viewport" content="width=device-width, initial-scale=1.0">.');
-  check(/<title\b[^>]*>[^<]+<\/title>/i.test(html), 'LIVE-UX-003', 'low', 3, 'Missing non-empty <title>', 'Add a clear, product-specific page title.');
-  const hasMetaDesc = /<meta\b(?=[^>]*\bname=["']description["'])(?=[^>]*\bcontent=["'][^"']+["'])[^>]*>/i.test(html);
-  check(hasMetaDesc, 'LIVE-UX-004', 'low', 2, 'Missing meta description', 'Add a concise 1-sentence description for search and link previews.');
-  check(/property=["']og:(?:title|image)["']/i.test(html), 'LIVE-UX-005', 'low', 2, 'Missing OpenGraph preview tags (og:title / og:image)', 'Add og:title and og:image so links render richly when shared.');
-  check(/<h1\b/i.test(html), 'LIVE-UX-006', 'low', 2, 'Missing <h1> primary heading', 'Give each page one clear semantic <h1>.');
-
-  const imgs = html.match(/<img\b[^>]*>/gi) || [];
-  const noAlt = imgs.filter((tag) => !/\balt\s*=/i.test(tag)).length;
-  if (noAlt > 0) {
-    findings.push({
-      ruleId: 'LIVE-UX-007',
-      tier: 'craft',
-      category: 'copy',
-      severity: 'low',
-      penalty: 3,
-      title: `${noAlt} <img> element(s) missing alt text`,
-      hint: 'Provide descriptive alt text (or alt="" for purely decorative images).',
-      file: 'index.html',
-      line: 1,
-      excerpt: `${noAlt} image(s) without alt attribute`,
-    });
-  }
-
-  return findings;
 }
 
 function extractAssetUrls(html, baseUrl, allOrigins = false) {
@@ -437,76 +190,6 @@ function extractAssetUrls(html, baseUrl, allOrigins = false) {
   return assets.slice(0, MAX_ASSETS);
 }
 
-async function probeExposedPaths(baseUrl, { allowLocal = false } = {}) {
-  const probes = [
-    {
-      path: '/.env',
-      ruleId: 'EXP-001',
-      title: 'Publicly readable /.env file',
-      hint: 'Block dotfile access at the web server / CDN immediately and rotate every exposed secret.',
-      verify: (text) => !/<!doctype|<html/i.test(text) && /^[A-Z][A-Z0-9_]{2,}\s*=/m.test(text),
-    },
-    {
-      path: '/.git/HEAD',
-      ruleId: 'EXP-002',
-      title: 'Publicly readable /.git repository metadata',
-      hint: 'Deny access to /.git in server config immediately; source code can be reconstructed.',
-      verify: (text) => /^ref:\s+refs\//m.test(text.trim()) || /^[0-9a-f]{40,64}$/i.test(text.trim()),
-    },
-    {
-      path: '/package.json',
-      ruleId: 'EXP-003',
-      title: 'Publicly readable /package.json manifest',
-      hint: 'Restrict web root to your build output directory (dist/public) instead of the project root.',
-      verify: (text) => {
-        if (/<!doctype|<html/i.test(text)) return false;
-        try {
-          const j = JSON.parse(text);
-          return Boolean(j && typeof j === 'object' && (j.dependencies || j.devDependencies || j.scripts));
-        } catch {
-          return false;
-        }
-      },
-    },
-  ];
-
-  const results = await Promise.allSettled(
-    probes.map(async (probe) => {
-      const url = new URL(probe.path, baseUrl.origin);
-      const { res, text } = await safeFetch(url, { timeoutMs: 4000, maxBytes: 16_384, followRedirects: false, allowLocal });
-      const exposed = res.status === 200 && probe.verify(text);
-      return { probe, status: res.status, exposed };
-    }),
-  );
-
-  const findings = [];
-  const checked = [];
-  for (let i = 0; i < probes.length; i += 1) {
-    const r = results[i];
-    const probe = probes[i];
-    if (r.status === 'fulfilled') {
-      checked.push({ path: probe.path, status: r.value.status, exposed: r.value.exposed });
-      if (r.value.exposed) {
-        findings.push({
-          ruleId: probe.ruleId,
-          tier: 'security',
-          category: 'secrets',
-          severity: 'critical',
-          penalty: 25,
-          title: probe.title,
-          hint: probe.hint,
-          file: probe.path,
-          line: 1,
-          excerpt: `HTTP 200 matched ${probe.path} signature`,
-        });
-      }
-    } else {
-      checked.push({ path: probe.path, status: 'err', exposed: false });
-    }
-  }
-  return { findings, checked };
-}
-
 export async function roastUrl(rawUrl, opts = {}) {
   const {
     allowLocal = false,
@@ -518,9 +201,7 @@ export async function roastUrl(rawUrl, opts = {}) {
   } = opts;
 
   const check = await validateTargetUrl(rawUrl, { allowLocal });
-  if (!check.ok) {
-    return { ok: false, error: check.error };
-  }
+  if (!check.ok) return { ok: false, error: check.error };
 
   let rootFetch;
   try {
@@ -538,21 +219,18 @@ export async function roastUrl(rawUrl, opts = {}) {
   const htmlStaticFindings = scanCodeText(html, 'index.html', { ignoreRules, securityOnly });
   const liveHtmlSecrets = extractLiveSecretFindings(html, 'index.html');
   const uxFindings = securityOnly ? [] : auditHtmlEssentials(html);
+  const supabaseConfigs = [...extractSupabaseConfigs(html)];
 
   const assets = extractAssetUrls(html, finalUrl, allOrigins);
   const fetchedAssets = [];
   const assetFindings = [];
 
-  // Bounded parallel asset fetches (4 concurrent) + concurrent dotfile probes
-  const probePromise = probes ? probeExposedPaths(finalUrl, { allowLocal }) : Promise.resolve({ findings: [], checked: [] });
+  const probePromise = probes ? probeExposedPaths(finalUrl, safeFetch, { allowLocal }) : Promise.resolve({ findings: [], checked: [] });
   const CONCURRENCY = 4;
   for (let i = 0; i < assets.length; i += CONCURRENCY) {
     const batch = assets.slice(i, i + CONCURRENCY);
     const settled = await Promise.allSettled(
-      batch.map(async (asset) => {
-        const aFetch = await safeFetch(asset.url, { timeoutMs: 5000, allowLocal });
-        return { asset, aFetch };
-      }),
+      batch.map(async (asset) => ({ asset, aFetch: await safeFetch(asset.url, { timeoutMs: 5000, allowLocal }) })),
     );
 
     for (let j = 0; j < settled.length; j += 1) {
@@ -568,7 +246,7 @@ export async function roastUrl(rawUrl, opts = {}) {
       fetchedAssets.push({ path: label, kind: asset.kind, status: aFetch.res.status, bytes: aFetch.bytes });
 
       if (aFetch.res.status === 200) {
-        if (asset.kind === 'js' && /\/\/[#@]\s*sourceMappingURL\s*=\s*(\S+\.map)/i.test(aFetch.text)) {
+        if (asset.kind === 'js') {
           const mapMatch = aFetch.text.match(/\/\/[#@]\s*sourceMappingURL\s*=\s*(\S+\.map)/i);
           if (mapMatch) {
             assetFindings.push({
@@ -584,44 +262,49 @@ export async function roastUrl(rawUrl, opts = {}) {
               excerpt: mapMatch[0].slice(0, 80),
             });
           }
+          supabaseConfigs.push(...extractSupabaseConfigs(aFetch.text));
         }
 
-        // Always scan every served bundle for live secrets & JWTs
         assetFindings.push(...extractLiveSecretFindings(aFetch.text, label));
-
-        // Skip noisy source-hygiene checks on minified/vendor JS bundles (still catch SEC-* secrets!)
         const isMinifiedJs = asset.kind === 'js' && looksMinifiedOrVendor(aFetch.text, label);
         const assetIgnore = isMinifiedJs
           ? [...new Set([...ignoreRules, 'HYG-001', 'HYG-002', 'GOBLIN-004', 'CHAINSAW-001', 'POLY-001'])]
           : ignoreRules;
         const ext = asset.kind === 'css' ? '.css' : '.js';
-        const pseudo = label.endsWith(ext) ? label : `${label}${ext}`;
-        assetFindings.push(...scanCodeText(aFetch.text, pseudo, { ignoreRules: assetIgnore, securityOnly }));
+        assetFindings.push(...scanCodeText(aFetch.text, label.endsWith(ext) ? label : `${label}${ext}`, { ignoreRules: assetIgnore, securityOnly }));
       }
     }
   }
 
-  const probeResult = await probePromise;
+  // Deduplicate discovered Supabase project configs & run read-only OpenAPI exposure check
+  const uniqueSupabase = [...new Map(supabaseConfigs.map((cfg) => [cfg.url, cfg])).values()].slice(0, 2);
+  const [probeResult, supabaseResult] = await Promise.all([
+    probePromise,
+    probes && uniqueSupabase.length > 0
+      ? probeSupabaseAnonExposure(uniqueSupabase, safeFetch, { allowLocal })
+      : Promise.resolve({ findings: [], checked: [] }),
+  ]);
+
   const totalKb = Math.round(totalBytes / 1024);
   const sizeLabel = formatKb(totalBytes);
-  const perfFindings = [];
-  if (!securityOnly && totalBytes > 1_200_000) {
-    perfFindings.push({
-      ruleId: 'PERF-001',
-      tier: 'craft',
-      category: 'hygiene',
-      severity: 'medium',
-      penalty: 6,
-      title: `Heavy initial payload (${totalKb} KB across HTML + ${fetchedAssets.length} assets)`,
-      hint: 'Code-split, minify, or lazy-load large JS bundles to keep initial load crisp.',
-      file: '(bundle)',
-      line: 1,
-      excerpt: `${totalKb} KB transferred on first load`,
-    });
-  }
+  const perfFindings = !securityOnly && totalBytes > 1_200_000
+    ? [{
+        ruleId: 'PERF-001',
+        tier: 'craft',
+        category: 'hygiene',
+        severity: 'medium',
+        penalty: 6,
+        title: `Heavy initial payload (${totalKb} KB across HTML + ${fetchedAssets.length} assets)`,
+        hint: 'Code-split, minify, or lazy-load large JS bundles to keep initial load crisp.',
+        file: '(bundle)',
+        line: 1,
+        excerpt: `${totalKb} KB transferred on first load`,
+      }]
+    : [];
 
   const allFindings = [
     ...probeResult.findings,
+    ...supabaseResult.findings,
     ...headerFindings,
     ...liveHtmlSecrets,
     ...htmlStaticFindings,
@@ -630,7 +313,6 @@ export async function roastUrl(rawUrl, opts = {}) {
     ...perfFindings,
   ].filter((f) => !(securityOnly && f.tier !== 'security'));
 
-  // Score security & craft separately (deduplicating repeated identical rule+file hits)
   const seenCount = new Map();
   let secPenalty = 0;
   let craftPenalty = 0;
@@ -661,7 +343,8 @@ export async function roastUrl(rawUrl, opts = {}) {
     assetsFetched: fetchedAssets.length,
     assets: fetchedAssets,
     headerStatus,
-    probesChecked: probeResult.checked,
+    probesChecked: [...probeResult.checked, ...supabaseResult.checked],
+    remediation: buildHeaderRemediation(headerStatus, headerFindings, rootFetch.res.headers, isHttps),
     securityOnly,
     score,
     securityScore,
