@@ -53,23 +53,26 @@ function showHelp() {
   console.log(`  ${c.muted('"The viber that audits all vibers that don\'t audit themselves."')}\n`);
   console.log(`  ${c.bold('USAGE')}`);
   console.log(`    viber <command> [options]\n`);
-  console.log(`  ${c.bold('COMMANDS')}`);
-  console.log(`    ${c.accent('init')}      [--ide auto|all|claude,codex,cursor,copilot,gemini,windsurf] [--root-files] [--no-hooks] [--force]`);
-  console.log(`    ${c.accent('scan')}      [dir] [--staged] [--diff[=ref]] [--security-only] [--strict] [--min N] [--no-state] [--quiet] [--calm]`);
-  console.log(`              [--card] [--json] [--md] [--sarif] [--badge out.svg] [--ignore-rule ID,ID] [--all]`);
+  console.log(`  ${c.bold('CORE WORKFLOWS (start here)')}`);
+  console.log(`    ${c.accent('init')}      [--ide auto|all|claude,codex,cursor,copilot,gemini,windsurf] [--mcp] [--root-files] [--no-hooks] [--force]`);
   console.log(`    ${c.accent('gate')}      Stop-hook quality gate [--format plain|claude|cursor|gemini] [--strict-craft] [--run-tests] [--check-notepad]`);
   console.log(`    ${c.accent('roast')}     Live URL audit (headers, cookies, dotfiles, served bundles) <url> [--allow-local] [--security-only] [--quiet] [--sarif] [--card]`);
-  console.log(`    ${c.accent('mcp')}       Zero-dep token-minimal MCP stdio server (6 tools, ~360 tokens) [--config] [--json]`);
+  console.log(`    ${c.accent('style')}     6 Physical-Artifact Design Kits [list|show <kit>|apply <kit>] [--out dir] [--force]\n`);
+  console.log(`  ${c.bold('SCAN & INTEGRATION')}`);
+  console.log(`    ${c.accent('scan')}      [dir] [--staged] [--diff[=ref]] [--security-only] [--strict] [--min N] [--no-state] [--quiet] [--calm]`);
+  console.log(`              [--card] [--json] [--md] [--sarif] [--badge out.svg] [--ignore-rule ID,ID] [--all]`);
+  console.log(`    ${c.accent('deps')}      Slop-Squat Swatter — audit package.json [--online] [--json] [--calm]`);
+  console.log(`    ${c.accent('mcp')}       Zero-dep token-minimal MCP stdio server (6 tools, ~421 tokens) [--config] [--global] [--json]\n`);
+  console.log(`  ${c.bold('ADVANCED / QA UTILITIES')}`);
   console.log(`    ${c.accent('precook')}   [name] | list | rollback <tag> [--hard]`);
   console.log(`    ${c.accent('notepad')}   [on|off|status|add <note...>]`);
   console.log(`    ${c.accent('handoff')}   [--out HANDOFF.md]`);
   console.log(`    ${c.accent('prompt')}    [list|search <q>|<id>] [--phase p] [--origin velocity|anti-slop|slop-slayer|superhuman|final-boss]`);
   console.log(`    ${c.accent('council')}   [target] [--out .viber/council-packet.md]`);
   console.log(`    ${c.accent('showroom')}  [--out .viber/showroom.html]`);
-  console.log(`    ${c.accent('styles')}    Matrix HTML · or: rv style [list|show <kit>|apply <kit>] [--out dir] [--force]`);
+  console.log(`    ${c.accent('styles')}    10-Style Vertical Slice Matrix HTML`);
   console.log(`    ${c.accent('hook')}      [install [--force]|remove|status]`);
   console.log(`    ${c.accent('doctor')}    Verify workspace anchors, git, hook, config, and lock state`);
-  console.log(`    ${c.accent('deps')}      Slop-Squat Swatter — audit package.json [--online] [--json] [--calm]`);
   console.log(`    ${c.accent('ghost')}     Ghost-User Swarm — 5-persona UX heat-map + packet [dir] [--json]`);
   console.log(`    ${c.accent('drill')}     2AM-Future-You Outage Drill [dir] [--runbook] [--force] [--json]`);
   console.log(`    ${c.accent('cut')}       Anti-Feature Guillotine — UI surface & bloat audit [dir] [--json]\n`);
@@ -101,6 +104,7 @@ async function main() {
       return runInit({
         agents: flags.agents,
         ide: flags.ide,
+        mcp: Boolean(flags.mcp),
         rootFiles: Boolean(flags['root-files']),
         noHooks: Boolean(flags['no-hooks']),
         force: flags.force,
@@ -137,7 +141,7 @@ async function main() {
         ignoreRule: flags['ignore-rule'],
       });
     case 'mcp':
-      return runMcp({ config: Boolean(flags.config), stats: Boolean(flags.stats), json: Boolean(flags.json) });
+      return runMcp({ config: Boolean(flags.config), stats: Boolean(flags.stats), global: Boolean(flags.global), json: Boolean(flags.json) });
     case 'scan':
       return runScan({
         target: positional[1] || '.',

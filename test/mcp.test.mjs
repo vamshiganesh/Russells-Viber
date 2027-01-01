@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import { estimateSchemaStats } from '../src/core/mcp-server.mjs';
+import { installAgentMcp } from '../src/protocols/hooks.mjs';
 
 const BIN = path.resolve('bin/viber.mjs');
 
@@ -75,12 +78,20 @@ test('rv mcp stdio server handles full JSON-RPC lifecycle and compact tool respo
     const list = await mcp.call(3, 'tools/list');
     assert.equal(list.result.tools.length, 6);
     assert.ok(JSON.stringify(list.result).length < 2200);
+    for (const toolName of ['rv_scan', 'rv_roast', 'rv_ux', 'rv_protocol']) {
+      const t = list.result.tools.find((x) => x.name === toolName);
+      assert.equal(t?.annotations?.readOnlyHint, true, `${toolName} should declare readOnlyHint: true`);
+    }
 
     // 4. Compact tool calls (every response concise!)
     const scan = await mcp.call(4, 'tools/call', { name: 'rv_scan', arguments: { path: 'site' } });
     assert.ok(!scan.result.isError);
     assert.match(scan.result.content[0].text, /100\/100/);
     assert.ok(scan.result.content[0].text.length < 600);
+
+    const scanEscape = await mcp.call(13, 'tools/call', { name: 'rv_scan', arguments: { path: '../outside' } });
+    assert.equal(scanEscape.result.isError, true);
+    assert.match(scanEscape.result.content[0].text, /escapes project root/i);
 
     const style = await mcp.call(5, 'tools/call', { name: 'rv_style', arguments: { action: 'list' } });
     assert.match(style.result.content[0].text, /braun-instrument/);
@@ -91,6 +102,10 @@ test('rv mcp stdio server handles full JSON-RPC lifecycle and compact tool respo
 
     const ux = await mcp.call(6, 'tools/call', { name: 'rv_ux', arguments: { path: 'site' } });
     assert.match(ux.result.content[0].text, /ghost=100\/100/);
+
+    const uxEscape = await mcp.call(14, 'tools/call', { name: 'rv_ux', arguments: { path: '../outside' } });
+    assert.equal(uxEscape.result.isError, true);
+    assert.match(uxEscape.result.content[0].text, /escapes project root/i);
 
     const proto = await mcp.call(7, 'tools/call', { name: 'rv_protocol', arguments: { query: 'gauntlet-loop' } });
     assert.match(proto.result.content[0].text, /Zero-Mercy-Blind-Gauntlet/);
@@ -111,5 +126,61 @@ test('rv mcp stdio server handles full JSON-RPC lifecycle and compact tool respo
   } finally {
     await mcp.close();
     await new Promise((r) => srv.close(r));
+  }
+});
+
+test('rv mcp honors cwd parameter, notepadMode lock, and non-destructive installAgentMcp', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rv-mcp-cwd-'));
+  try {
+    fs.mkdirSync(path.join(tmp, '.viber'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, '.viber', 'state.json'), JSON.stringify({ notepadMode: true }));
+    fs.writeFileSync(path.join(tmp, 'clean.js'), 'export const add = (a, b) => a + b;\n');
+
+    // Spawn MCP server from os.tmpdir() — NOT inside tmp — to mimic Claude Desktop / Cursor
+    const child = spawn(process.execPath, [BIN, 'mcp'], {
+      cwd: os.tmpdir(),
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+    const pending = new Map();
+    const rl = readline.createInterface({ input: child.stdout });
+    rl.on('line', (line) => {
+      const msg = JSON.parse(line);
+      const resolve = pending.get(msg.id);
+      if (resolve) { pending.delete(msg.id); resolve(msg); }
+    });
+    const call = (id, method, params) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`Timeout on ${method}`)), 5000);
+      pending.set(id, (msg) => { clearTimeout(timer); resolve(msg); });
+      child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+    });
+
+    try {
+      const scan = await call(1, 'tools/call', { name: 'rv_scan', arguments: { cwd: tmp, path: '.' } });
+      assert.ok(!scan.result.isError);
+      assert.match(scan.result.content[0].text, /100\/100/);
+
+      const blockedStyle = await call(2, 'tools/call', { name: 'rv_style', arguments: { cwd: tmp, action: 'apply', kit: 'braun-instrument' } });
+      assert.equal(blockedStyle.result.isError, true);
+      assert.match(blockedStyle.result.content[0].text, /Notepad Mode is locked/i);
+
+      const blockedCkpt = await call(3, 'tools/call', { name: 'rv_checkpoint', arguments: { cwd: tmp, action: 'save', name: 'blocked' } });
+      assert.equal(blockedCkpt.result.isError, true);
+      assert.match(blockedCkpt.result.content[0].text, /Notepad Mode is locked/i);
+    } finally {
+      await new Promise((resolve) => { child.on('exit', resolve); child.stdin.end(); });
+    }
+
+    // installAgentMcp merges without clobbering existing servers and is idempotent
+    fs.writeFileSync(path.join(tmp, '.mcp.json'), JSON.stringify({ mcpServers: { other: { command: 'echo' } } }));
+    const first = installAgentMcp(tmp, ['claude', 'cursor', 'gemini']);
+    assert.equal(first.length, 3);
+    const claudeCfg = JSON.parse(fs.readFileSync(path.join(tmp, '.mcp.json'), 'utf8'));
+    assert.ok(claudeCfg.mcpServers.other, 'must preserve existing MCP servers');
+    assert.deepEqual(claudeCfg.mcpServers['russells-viber'], { command: 'npx', args: ['-y', 'russells-viber', 'mcp'] });
+    const second = installAgentMcp(tmp, ['claude', 'cursor', 'gemini']);
+    assert.ok(second.every((r) => r.status === 'skipped'));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 });

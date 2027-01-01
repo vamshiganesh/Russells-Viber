@@ -4,12 +4,12 @@ import { header, c } from '../core/ui.mjs';
 export function runMcp(args = {}) {
   if (args.config || args.stats) {
     const stats = estimateSchemaStats();
+    const useGlobal = Boolean(args.global);
     const snippet = {
       mcpServers: {
-        'russells-viber': {
-          command: 'rv',
-          args: ['mcp'],
-        },
+        'russells-viber': useGlobal
+          ? { command: 'rv', args: ['mcp'] }
+          : { command: 'npx', args: ['-y', 'russells-viber', 'mcp'] },
       },
     };
     if (args.json) {
@@ -20,6 +20,9 @@ export function runMcp(args = {}) {
     console.log(`  ${c.ok('ULTRA-LEAN')} Serialized tools/list payload is only ${c.bold(`${stats.bytes} bytes`)} (~${stats.approxTokens} tokens).`);
     console.log(`  ${c.muted('Add to Claude Code (.mcp.json), Cursor (.cursor/mcp.json), or Gemini CLI (.gemini/settings.json):')}\n`);
     console.log(JSON.stringify(snippet, null, 2));
+    if (!useGlobal) {
+      console.log(`\n  ${c.muted('If installed globally (npm link / npm i -g), pass --global for "command": "rv".')}`);
+    }
     console.log('');
     return 0;
   }

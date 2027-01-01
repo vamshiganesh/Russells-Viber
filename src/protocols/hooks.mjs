@@ -194,3 +194,30 @@ export function detectAgentHooks(rootDir) {
   }
   return active;
 }
+
+export function installAgentMcp(rootDir, agents = []) {
+  const written = [];
+  const set = new Set(agents);
+  const entry = { command: 'npx', args: ['-y', 'russells-viber', 'mcp'] };
+
+  const mergeServer = (rel, label) => {
+    const abs = path.join(rootDir, rel);
+    const current = readJsonSafe(abs, {}) || {};
+    current.mcpServers = current.mcpServers && typeof current.mcpServers === 'object' ? current.mcpServers : {};
+    const existed = exists(abs);
+    const prev = current.mcpServers['russells-viber'];
+    if (prev && JSON.stringify(prev) === JSON.stringify(entry)) {
+      written.push({ file: toPosix(rel), status: 'skipped', hook: label });
+      return;
+    }
+    current.mcpServers['russells-viber'] = entry;
+    writeJsonSafe(abs, current, { force: true });
+    written.push({ file: toPosix(rel), status: existed ? 'overwritten' : 'created', hook: label });
+  };
+
+  if (set.has('claude')) mergeServer('.mcp.json', 'Claude MCP server');
+  if (set.has('cursor')) mergeServer('.cursor/mcp.json', 'Cursor MCP server');
+  if (set.has('gemini')) mergeServer('.gemini/settings.json', 'Gemini MCP server');
+
+  return written;
+}

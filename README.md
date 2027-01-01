@@ -99,8 +99,9 @@ rv init --ide claude,cursor          # pick exact IDEs (pass --no-hooks to skip 
 rv style list
 rv style apply braun-instrument      # writes tokens.json, design-system.css & STYLE_BRIEF.md
 
-# Connect the ultra-lean MCP stdio server (6 tools, 1,441 bytes / ~361 schema tokens)
-rv mcp --config                      # prints drop-in JSON for Claude Code, Cursor & Gemini CLI
+# Connect the ultra-lean MCP stdio server (6 tools, 1,681 bytes / ~421 schema tokens)
+rv init --mcp                        # auto-wires .mcp.json / .cursor/mcp.json / .gemini/settings.json
+rv mcp --config                      # prints npx snippet (--global for "command": "rv")
 ```
 
 > **Note:** On systems where `viber` collides with Rakuten Viber, use `rv` or `russells-viber`.
@@ -120,18 +121,29 @@ rv mcp --config                      # prints drop-in JSON for Claude Code, Curs
 
 ---
 
-## CLI Control Plane (18 Short, Ergonomic Commands)
+## Start With 4 Core Workflows
 
-Short commands you type every day. Unhinged codenames you quote in PRs.
+Most teams only need 4 commands day to day — everything else lives below as optional QA and workflow utilities:
 
 | Command | What It Actually Does |
 | :--- | :--- |
-| `rv init` | Clean `.viber/` anchors + auto-detected IDE rules + lifecycle Stop Hooks (`--ide all\|claude,cursor`, `--root-files`, `--no-hooks`) |
+| `rv init` | Clean `.viber/` anchors + auto-detected IDE rules + lifecycle Stop Hooks (`--ide all\|claude,cursor`, `--mcp`, `--root-files`, `--no-hooks`) |
 | `rv gate` | **Gauntlet Stop Hook** — blocks AI from finishing with security/dead-click defects (max 2 retries, `--format claude\|cursor\|gemini\|plain`, `--run-tests`, `--check-notepad`) |
 | `rv roast <url>` | **Zero-dep live URL audit** — checks security headers, cookie flags, exposed `/.env` & `/.git/HEAD`, served JS/CSS bundles (incl. `service_role` JWTs & `sk_live_` keys), SEO/UX & TTFB (`--allow-local`, `--security-only`, `--no-probes`, `--card`, `--md`, `--json`, `--badge`) |
-| `rv mcp [--config]` | **Token-minimal MCP stdio server** — 6 flat-schema tools (`rv_scan`, `rv_roast`, `rv_style`, `rv_ux`, `rv_protocol`, `rv_checkpoint`) in `1,441 bytes` (~361 tokens) with compact deduplicated responses (`--config`, `--stats`, `--json`) |
+| `rv style [list\|apply <kit>]` | **6 Physical-Artifact Design Kits** (`swiss-transit`, `braun-instrument`, `broadsheet`, `cockpit-dark`, `botanical-vellum`, `blueprint-cad`) → writes `design-system.css`, `tokens.json`, `STYLE_BRIEF.md` |
+
+### Scan & Integration
+
+| Command | What It Actually Does |
+| :--- | :--- |
 | `rv scan [dir]` | Dual **Security** vs **Craft** audit (`--security-only`, `--staged`, `--diff[=ref]`, `--strict`, `--min N`, `--no-state`, `--quiet`, `--calm`, `--card`, `--badge out.svg`, `--json`, `--md`, `--sarif`, `--ignore-rule ID`) |
 | `viber deps [--online] [--calm]` | **Slop-Squat Swatter** — flags unpinned `*`/`latest`, risky sources, install hooks & fake npm names |
+| `rv mcp [--config]` | **Token-minimal MCP stdio server** — 6 flat-schema tools (`rv_scan`, `rv_roast`, `rv_style`, `rv_ux`, `rv_protocol`, `rv_checkpoint`) in `1,681 bytes` (~421 tokens) with `readOnlyHint`, `cwd` support & deduplicated outputs (`--config`, `--global`, `--stats`, `--json`) |
+
+### Advanced / QA Utilities
+
+| Command | What It Actually Does |
+| :--- | :--- |
 | `viber ghost [dir]` | **Ghost-User Swarm** — 5-persona static UX/a11y heat-map + Playwright synthetic focus-group packet |
 | `viber drill [dir]` | **2AM-Future-You Outage Drill** — 60s debuggability score + optional `--runbook` generator |
 | `viber cut [dir]` | **Anti-Feature Guillotine** — counts interactive controls & nav clutter; pitches a 50% surface cut |
@@ -141,10 +153,11 @@ Short commands you type every day. Unhinged codenames you quote in PRs.
 | `viber council [dir]` | Generates a **zero-chat-history** 3-Persona Adversarial Council QA packet |
 | `viber prompt [id\|search]` | Instant lookup across all **58 unified protocols** across 9 phases |
 | `viber showroom` | Drops self-contained `showroom.html` + zero-dep `~` Dev Tuning Panel (`tuning-panel.js`) |
-| `rv style [list\|apply <kit>]` | **6 Physical-Artifact Design Kits** (`swiss-transit`, `braun-instrument`, `broadsheet`, `cockpit-dark`, `botanical-vellum`, `blueprint-cad`) → writes `design-system.css`, `tokens.json`, `STYLE_BRIEF.md` |
 | `viber styles` | Generates the interactive **10-Style Vertical Slice Matrix** HTML |
 | `viber hook [install [--force]\|remove\|status]` | Staged, stateless Git `pre-commit` gate (refuses to overwrite custom hooks without `--force` backup) |
 | `viber doctor` | Checks Node version, Git, anchors, hook, `.viberrc.json`, `.viberignore`, and precook tags |
+
+> **What It Catches (and Doesn't):** `rv scan` is a fast heuristic guardrail (secrets, `USING (true)` RLS, SQLi/XSS sinks, empty `catch`, dead handlers, and common visual/copy tells). `rv roast` catches real HTTP header, cookie, exposed-dotfile, and live bundle secret issues. Static checks **cannot** replace real browser rendering or human taste for layout spacing, broken mobile overflow, or runtime JS exceptions — pair them with visual inspection before shipping.
 
 ### Share Your Repo’s Score
 

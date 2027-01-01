@@ -1,12 +1,13 @@
 // Ultra-lean zero-dependency MCP stdio server (JSON-RPC 2.0).
-// Engineered for minimal context footprint: 6 tools, ~360-token schema, compact line-oriented outputs.
+// Engineered for minimal context footprint: 6 tools, readOnlyHint annotations, compact line-oriented outputs.
 
+import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { scanDirectory, scanFiles, formatRuleTitle } from './scanner.mjs';
 import { roastUrl } from './http-audit.mjs';
 import { findProjectRoot, exists, writeFileSafe, writeJsonSafe } from './fs-utils.mjs';
-import { loadProjectConfig, saveState } from './config.mjs';
+import { loadProjectConfig, loadState, saveState } from './config.mjs';
 import { getChangedFiles, getStagedFiles, isGitRepo, createPrecookCheckpoint, listPrecookTags } from './git.mjs';
 import { DESIGN_KITS, findDesignKit, buildKitTokens, buildKitCss, buildKitBrief } from '../styles/kits.mjs';
 import { PROTOCOLS, findProtocol, searchProtocols } from '../protocols/registry.mjs';
@@ -17,16 +18,18 @@ const SERVER_NAME = 'russells-viber';
 const SERVER_VERSION = '1.1.0';
 const SUPPORTED_VERSIONS = new Set(['2025-03-26', '2024-11-05']);
 
-// Keep descriptions terse and flat so tools/list costs ~360 tokens instead of 15,000.
+// Keep descriptions terse and flat so tools/list stays under ~500 tokens even with annotations + cwd.
 export const MCP_TOOLS = [
   {
     name: 'rv_scan',
     description: 'Audit code for security/secret/dead-click blockers and AI slop tells.',
+    annotations: { readOnlyHint: true },
     inputSchema: {
       type: 'object',
       properties: {
         mode: { type: 'string', enum: ['diff', 'staged', 'dir'] },
         path: { type: 'string' },
+        cwd: { type: 'string' },
         securityOnly: { type: 'boolean' },
         maxItems: { type: 'number' },
       },
@@ -35,6 +38,7 @@ export const MCP_TOOLS = [
   {
     name: 'rv_roast',
     description: 'Read-only live URL audit (headers, cookies, dotfiles, bundle secrets, SEO).',
+    annotations: { readOnlyHint: true },
     inputSchema: {
       type: 'object',
       properties: {
@@ -55,22 +59,26 @@ export const MCP_TOOLS = [
         action: { type: 'string', enum: ['list', 'apply'] },
         kit: { type: 'string' },
         out: { type: 'string' },
+        cwd: { type: 'string' },
       },
     },
   },
   {
     name: 'rv_ux',
     description: 'Run 5-persona UX/a11y heat-map and UI control-count audit on a directory.',
+    annotations: { readOnlyHint: true },
     inputSchema: {
       type: 'object',
       properties: {
         path: { type: 'string' },
+        cwd: { type: 'string' },
       },
     },
   },
   {
     name: 'rv_protocol',
     description: 'Fetch 1 protocol prompt by id/keyword or list IDs by phase.',
+    annotations: { readOnlyHint: true },
     inputSchema: {
       type: 'object',
       properties: {
@@ -87,10 +95,30 @@ export const MCP_TOOLS = [
       properties: {
         action: { type: 'string', enum: ['save', 'list'] },
         name: { type: 'string' },
+        cwd: { type: 'string' },
       },
     },
   },
 ];
+
+function resolveWorkspace(rawCwd) {
+  const baseDir = rawCwd ? path.resolve(process.cwd(), String(rawCwd)) : process.cwd();
+  if (rawCwd) {
+    if (!exists(baseDir)) return { error: `Working directory not found: ${rawCwd}` };
+    if (!fs.statSync(baseDir).isDirectory()) return { error: `cwd is not a directory: ${rawCwd}` };
+    if (path.dirname(baseDir) === baseDir) return { error: `Refusing filesystem root as cwd: ${rawCwd}` };
+  }
+  return { baseDir, rootDir: findProjectRoot(baseDir) };
+}
+
+function resolveWithinRoot(rootDir, baseDir, rawTarget) {
+  const resolved = path.resolve(baseDir, String(rawTarget));
+  const rel = path.relative(rootDir, resolved);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    return { error: `Path escapes project root: ${rawTarget}` };
+  }
+  return { resolved };
+}
 
 function formatCompactFindings(findings, maxItems = 8) {
   if (!findings || findings.length === 0) return 'Defects: 0';
@@ -116,8 +144,15 @@ function formatCompactFindings(findings, maxItems = 8) {
 }
 
 async function handleToolCall(name, args = {}) {
-  const cwd = process.cwd();
-  const rootDir = findProjectRoot(cwd);
+  const needsWorkspace = name === 'rv_scan' || name === 'rv_style' || name === 'rv_ux' || name === 'rv_checkpoint';
+  let baseDir = process.cwd();
+  let rootDir = findProjectRoot(baseDir);
+  if (needsWorkspace) {
+    const ws = resolveWorkspace(args.cwd);
+    if (ws.error) return { isError: true, text: ws.error };
+    baseDir = ws.baseDir;
+    rootDir = ws.rootDir;
+  }
 
   if (name === 'rv_scan') {
     const cfg = loadProjectConfig(rootDir);
@@ -126,17 +161,19 @@ async function handleToolCall(name, args = {}) {
     let report;
 
     if (mode === 'staged') {
-      if (!isGitRepo(rootDir)) return { isError: true, text: 'Not a Git repo; use mode="dir".' };
+      if (!isGitRepo(rootDir)) return { isError: true, text: 'Not a Git repo; use mode="dir" or pass cwd.' };
       report = scanFiles(getStagedFiles(rootDir), rootDir, {
         checkProtocol: false, maxFileLines: cfg.maxFileLines, ignoreRules: cfg.ignoreRules, ignorePaths: cfg.ignorePaths, securityOnly, mode: 'staged',
       });
     } else if (mode === 'diff') {
-      if (!isGitRepo(rootDir)) return { isError: true, text: 'Not a Git repo; use mode="dir".' };
+      if (!isGitRepo(rootDir)) return { isError: true, text: 'Not a Git repo; use mode="dir" or pass cwd.' };
       report = scanFiles(getChangedFiles('HEAD', rootDir), rootDir, {
         checkProtocol: false, maxFileLines: cfg.maxFileLines, ignoreRules: cfg.ignoreRules, ignorePaths: cfg.ignorePaths, securityOnly, mode: 'diff',
       });
     } else {
-      const target = path.resolve(rootDir, args.path || '.');
+      const checked = resolveWithinRoot(rootDir, baseDir, args.path || '.');
+      if (checked.error) return { isError: true, text: checked.error };
+      const target = checked.resolved;
       if (!exists(target)) return { isError: true, text: `Target not found: ${args.path}` };
       report = scanDirectory(target, {
         maxFileLines: cfg.maxFileLines, ignoreRules: cfg.ignoreRules, ignorePaths: cfg.ignorePaths, securityOnly,
@@ -167,13 +204,14 @@ async function handleToolCall(name, args = {}) {
     if (action === 'list') {
       return { text: `KITS (${DESIGN_KITS.length}):\n${DESIGN_KITS.map((k) => `- ${k.id} (${k.color.accent}) — ${k.anchor}`).join('\n')}` };
     }
+    if (loadState(rootDir).notepadMode) {
+      return { isError: true, text: 'Notepad Mode is locked (.viber/state.json). Run `rv notepad off` before applying a style kit.' };
+    }
     const kit = findDesignKit(args.kit);
     if (!kit) return { isError: true, text: `Unknown kit "${args.kit || ''}". Valid: ${DESIGN_KITS.map((k) => k.id).join(', ')}` };
-    const outDir = path.resolve(rootDir, args.out || '.viber/design');
-    const relOut = path.relative(rootDir, outDir);
-    if (relOut.startsWith('..') || path.isAbsolute(relOut)) {
-      return { isError: true, text: `Refusing to write outside project root: ${args.out}` };
-    }
+    const checkedOut = resolveWithinRoot(rootDir, rootDir, args.out || '.viber/design');
+    if (checkedOut.error) return { isError: true, text: `Refusing to write outside project root: ${args.out}` };
+    const outDir = checkedOut.resolved;
     writeJsonSafe(path.join(outDir, 'tokens.json'), buildKitTokens(kit), { force: true });
     writeFileSafe(path.join(outDir, 'design-system.css'), buildKitCss(kit), { force: true });
     writeFileSafe(path.join(outDir, 'STYLE_BRIEF.md'), buildKitBrief(kit), { force: true });
@@ -190,7 +228,10 @@ async function handleToolCall(name, args = {}) {
   }
 
   if (name === 'rv_ux') {
-    const target = path.resolve(rootDir, args.path || (exists(path.join(rootDir, 'site')) ? 'site' : '.'));
+    const defaultRel = exists(path.join(rootDir, 'site')) && !args.cwd ? 'site' : '.';
+    const checked = resolveWithinRoot(rootDir, baseDir, args.path || defaultRel);
+    if (checked.error) return { isError: true, text: checked.error };
+    const target = checked.resolved;
     if (!exists(target)) return { isError: true, text: `Target not found: ${args.path}` };
     const ghost = analyzeGhostSwarm(target);
     const cut = analyzeSurfaceArea(target);
@@ -224,6 +265,9 @@ async function handleToolCall(name, args = {}) {
     if (action === 'list') {
       const tags = listPrecookTags(rootDir).slice(0, 8);
       return { text: tags.length ? `CHECKPOINTS:\n${tags.map((t) => `- ${t.tag} (${t.commit})`).join('\n')}` : 'CHECKPOINTS: none' };
+    }
+    if (loadState(rootDir).notepadMode) {
+      return { isError: true, text: 'Notepad Mode is locked (.viber/state.json). Run `rv notepad off` before saving a checkpoint.' };
     }
     const res = createPrecookCheckpoint(args.name || 'checkpoint', rootDir);
     if (!res.ok) return { isError: true, text: res.error };
@@ -304,6 +348,15 @@ export async function processJsonRpcMessage(msg) {
 }
 
 export function startMcpStdioServer() {
+  // Guard MCP stdio transport against stray console output from any imported helper.
+  const stderrLog = (...parts) => {
+    const line = parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join(' ');
+    process.stderr.write(`${line}\n`);
+  };
+  console.log = stderrLog;
+  console.info = stderrLog;
+  console.warn = stderrLog;
+
   const rl = readline.createInterface({ input: process.stdin, terminal: false });
 
   // Serialize handling so responses never interleave on stdout.
